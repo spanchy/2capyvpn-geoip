@@ -1,0 +1,23 @@
+{
+  "antifilter": "https://antifilter.download/list/allyouneed.lst",
+  "blocked": "https://raw.githubusercontent.com/eduard256/russia-blocked-ips/main/ip.txt",
+  "cdn": "https://raw.githubusercontent.com/Noktomezo/RussiaFancyLists/main/lists/blacklist/ipsets/cdn.lst",
+  "whitelist": "https://raw.githubusercontent.com/Noktomezo/RussiaFancyLists/main/lists/whitelist/cidr.lst",
+  "discord4": "https://raw.githubusercontent.com/itdoginfo/allow-domains/main/Subnets/IPv4/discord.lst",
+  "discord6": "https://raw.githubusercontent.com/itdoginfo/allow-domains/main/Subnets/IPv6/discord.lst",
+  "telegram": "https://core.telegram.org/resources/cidr.txt",
+  "cloudflare4": "https://www.cloudflare.com/ips-v4/",
+  "cloudflare6": "https://www.cloudflare.com/ips-v6/",
+  "geolite_ru": "https://raw.githubusercontent.com/hydraponique/countrydb/main/output/geolite2-geo-whois-asn-country-ipv4/ru.lst",
+  "dbip_ru": "https://raw.githubusercontent.com/hydraponique/countrydb/main/output/dbip-country-ipv4/ru.lst",
+  "ipinfo_ru": "https://raw.githubusercontent.com/Davoyan/ipinfo/main/geo/geoip/ru.lst",
+  "geolite_by": "https://raw.githubusercontent.com/hydraponique/countrydb/main/output/geolite2-geo-whois-asn-country-ipv4/by.lst",
+  "dbip_by": "https://raw.githubusercontent.com/hydraponique/countrydb/main/output/dbip-country-ipv4/by.lst",
+  "ipinfo_by": "https://raw.githubusercontent.com/Davoyan/ipinfo/main/geo/geoip/by.lst",
+  "geolite_kz": "https://raw.githubusercontent.com/hydraponique/countrydb/main/output/geolite2-geo-whois-asn-country-ipv4/kz.lst",
+  "dbip_kz": "https://raw.githubusercontent.com/hydraponique/countrydb/main/output/dbip-country-ipv4/kz.lst",
+  "ipinfo_kz": "https://raw.githubusercontent.com/Davoyan/ipinfo/main/geo/geoip/kz.lst",
+  "meta": "https://raw.githubusercontent.com/Loyalsoldier/geoip/release/text/facebook.txt",
+  "roblox4": "https://raw.githubusercontent.com/itdoginfo/allow-domains/main/Subnets/IPv4/roblox.lst",
+  "openai_voice": "https://openai.com/chatgpt-voice.json"
+}
