@@ -1,93 +1,102 @@
 {
-    "input": [
-        {
-            "type": "text",
-            "action": "add",
-            "args": {
-                "name": "direct",
-                "uri": "./tmp/text/final.txt"
-            }
-        },
-        {
-            "type": "text",
-            "action": "add",
-            "args": {
-                "name": "ban-ru",
-                "uri": "./ban-ru.txt"
-            }
-        },
-        {
-            "type": "text",
-            "action": "add",
-            "args": {
-                "name": "cdn",
-                "uri": "./cdn.txt"
-            }
-        },
-        {
-            "type": "private",
-            "action": "add"
-        },
-        {
-            "type": "text",
-            "action": "remove",
-            "args": {
-                "name": "private",
-                "ipOrCIDR": ["0.0.0.0/8", "::/128"]
-            }
-        },
-        {
-            "type": "text",
-            "action": "add",
-            "args": {
-                "name": "threema",
-                "uri": "./threema.txt"
-            }
-        },
-        {
-            "type": "text",
-            "action": "add",
-            "args": {
-                "name": "roblox",
-                "uri": "./roblox.txt"
-            }
-        },
-        {
-            "type": "text",
-            "action": "add",
-            "args": {
-                "name": "custom",
-                "uri": "./custom.txt"
-            }
-        },
-        {
-            "type": "text",
-            "action": "add",
-            "args": {
-                "name": "whitelist",
-                "uri": "./whitelist.txt"
-            }
-        },
-        {
-            "type": "text",
-            "action": "add",
-            "args": {
-                "name": "discord",
-                "uri": "https://raw.githubusercontent.com/GhostRooter0953/discord-voice-ips/refs/heads/master/voice_domains/discord-voice-ip-list"
-            }
-        }
-    ],
-    "output": [
-        {
-            "type": "v2rayGeoIPDat",
-            "action": "output",
-            "args": {
-                "outputName": "geoip.dat"
-            }
-        },
-        {
-            "type": "text",
-            "action": "output"
-        }
-    ]
+  "input": [
+    {
+      "type": "text",
+      "action": "add",
+      "args": {
+        "name": "ban-ru",
+        "uri": "./build/text/ban-ru.txt"
+      }
+    },
+    {
+      "type": "text",
+      "action": "add",
+      "args": {
+        "name": "cdn",
+        "uri": "./build/text/cdn.txt"
+      }
+    },
+    {
+      "type": "text",
+      "action": "add",
+      "args": {
+        "name": "custom",
+        "uri": "./build/text/custom.txt"
+      }
+    },
+    {
+      "type": "text",
+      "action": "add",
+      "args": {
+        "name": "direct",
+        "uri": "./build/text/direct.txt"
+      }
+    },
+    {
+      "type": "text",
+      "action": "add",
+      "args": {
+        "name": "discord",
+        "uri": "./build/text/discord.txt"
+      }
+    },
+    {
+      "type": "text",
+      "action": "add",
+      "args": {
+        "name": "meta",
+        "uri": "./build/text/meta.txt"
+      }
+    },
+    {
+      "type": "text",
+      "action": "add",
+      "args": {
+        "name": "private",
+        "uri": "./build/text/private.txt"
+      }
+    },
+    {
+      "type": "text",
+      "action": "add",
+      "args": {
+        "name": "roblox",
+        "uri": "./build/text/roblox.txt"
+      }
+    },
+    {
+      "type": "text",
+      "action": "add",
+      "args": {
+        "name": "telegram",
+        "uri": "./build/text/telegram.txt"
+      }
+    },
+    {
+      "type": "text",
+      "action": "add",
+      "args": {
+        "name": "threema",
+        "uri": "./build/text/threema.txt"
+      }
+    },
+    {
+      "type": "text",
+      "action": "add",
+      "args": {
+        "name": "whitelist",
+        "uri": "./build/text/whitelist.txt"
+      }
+    }
+  ],
+  "output": [
+    {
+      "type": "v2rayGeoIPDat",
+      "action": "output",
+      "args": {
+        "outputDir": "./build/dist",
+        "outputName": "geoip.dat"
+      }
+    }
+  ]
 }

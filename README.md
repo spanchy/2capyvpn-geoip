@@ -1,55 +1,28 @@
-# 🌎 2CapyVPN GeoIP File
+# 2CapyVPN GeoIP — proposed refactor
 
-### Генерирует самую актуальную базу данных **российских, белорусских и казахстанских IP-адресов** в формате `geoip.dat`, предназначенную для использования в **Xray-core** и **V2Ray-core**. А так же содержит списки заблокированных IP-адресов в РФ.
+Produces one `geoip.dat` with `direct`, `whitelist`, `private`, `ban-ru`, `cdn`, `roblox`, `custom`, `discord`, `telegram`, `threema`, `meta`.
 
-#### Добавлены диапазоны IP-адресов:
-- **VK Company** (VK, Mail.Ru, OK, My.Games и т.д) - обновлены категории "ru", "by", "kz"
-- **Yandex** (Яндекс, Yandex.Cloud, Yandex.Disk и т.д) - обновлены категории "ru", "by", "kz"
-- **Ban-ru** (добавлять в proxy, заблокирован в РФ) - объединённый список RussiaFancyLists, AntiFilter, Threema, custom и Discord
-- **CDN** - отдельная категория сетей CDN из RussiaFancyLists
+`custom` = manual changes/custom.txt + official Cloudflare IPv4/IPv6 + Discord + Telegram + Threema + Meta + Roblox, excluding private ranges. `ban-ru` retains the broad aggregate policy; `direct` and `whitelist` exclude proxy sets. All five service categories are subsets of both `custom` and `ban-ru`; `private` preserves the old release category. Discord community feed is **broad shared infrastructure**, not an exclusive inventory; use domain routing when possible. Threema is a maintained local list, not exhaustive. Legacy Sephora and MEGA overrides are retained pending ownership review. No raw ru/by/kz output categories.
 
-#### Удалено:
-- Все остальные гео-категории, отличные от: "ru", "by", "kz", "roblox", "private", "ban-ru", "cdn"
+Meta is sourced from [Loyalsoldier facebook CIDRs](https://raw.githubusercontent.com/Loyalsoldier/geoip/release/text/facebook.txt) (AS32934, AS63293, AS54115, AS34825, AS149642; IPv4 and IPv6). It covers shared Meta infrastructure, including WhatsApp, but is not a guarantee of complete app or peer-to-peer coverage. No separate `whatsapp` category. Roblox combines the existing local `changes/roblox.txt` with [itdoginfo Roblox IPv4](https://raw.githubusercontent.com/itdoginfo/allow-domains/main/Subnets/IPv4/roblox.lst). No IPv6 Roblox feed is configured; coverage is not exhaustive. Both feeds are downloaded once per build. Publication fails if Meta lacks either address family or the set invariants fail.
 
-## 📥 **Статические ссылки на актуальную версию**  
-https://github.com/spanchy/2capyvpn-geoip/releases/latest/download/geoip.dat
+## Build
 
-https://cdn.jsdelivr.net/gh/spanchy/2capyvpn-geoip@release/geoip.dat
-
-## 📅 Обновления
-Файл **обновляется каждый понедельник** и **при внесении изменения в данный репозиторий**
-
-`geoip:ban-ru` объединяет RussiaFancyLists `full.lst`, AntiFilter `allyouneed.lst`, локальные списки Threema и custom, а также оба списка Discord. Повторяющиеся и перекрывающиеся CIDR-сети всех источников нормализуются вместе. `geoip:cdn` содержит отдельный список CDN из RussiaFancyLists. Сети из `ban-ru` и `cdn` исключаются из `geoip:direct`.
-
-Категория `geoip:whitelist` строится из RussiaFancyLists `cidr.lst`; сети, попадающие в `geoip:ban-ru`, удаляются из whitelist, чтобы один и тот же адрес не оказался одновременно в обеих категориях.
-
-## 🛠 Использование с Xray/V2Ray
-Добавьте правило в конфигурацию Xray/V2Ray, чтобы **направлять нужный трафик через определённый прокси или напрямую**:
-
-```json
-{
-  "routing": {
-    "rules": [
-      {
-        "type": "field",
-        "ip": [
-          "geoip:private",
-          "geoip:ru",
-          "geoip:by",
-          "geoip:kz"
-        ],
-        "outboundTag": "direct"
-      },
-      {
-        "type": "field",
-        "ip": [
-          "geoip:ban-ru"
-        ],
-        "outboundTag": "proxy"
-      }
-    ]
-  }
-}
+```sh
+python3 -m unittest -v test_ipsets
+python3 prepare.py
+# Requires Go 1.26.10, network, and GOPATH/bin on PATH
+ go install github.com/v2fly/geoip@v0.0.0-20261108002638-dcb3001639b4
+ geoip -c config.json
+python3 verify_dat.py build/dist/geoip.dat build/text
 ```
 
-Спасибо [@hydraponique](https://github.com/hydraponique/).
+GitHub Actions runs daily and on master/test changes. Only master publishes. Existing `release` branch must exist and allow bot pushes; it is updated without force push. Master generated files are no longer committed. Download: https://github.com/spanchy/2capyvpn-geoip/releases/latest/download/geoip.dat ; CDN https://cdn.jsdelivr.net/gh/spanchy/2capyvpn-geoip@release/geoip.dat .
+
+## Routing example
+
+Order matters: private first, proxy sets next, direct and whitelist last. Outbound tags must match your configuration. Set IP-based domain resolution as appropriate for the client and configure domain rules separately. `custom` is included in `ban-ru` by design; listing both is redundant if the outbound is identical.
+
+## Migration
+
+Overlay these files on the repository in a test branch. Generated release/ files from master may be removed later; stable release branch URLs stay the same. Review source licensing and provenance. Run Actions on test and inspect manifest and coverage before merging. CI Go and live HTTP download were not executed in the offline audit environment. Source hashes are recorded for diagnosis, not authentication. Action major versions are not immutable SHA pins. Consider source history and coverage thresholds before automatic production deployment.

@@ -9,26 +9,25 @@ from ipaddress import collapse_addresses, summarize_address_range
 
 
 def read_nets(p: str):
-    if not os.path.exists(p):
-        return []
     out = []
-    with open(p, "r", encoding="utf-8", errors="ignore") as f:
-        for t in f:
-            t = t.strip()
-            if not t or t.startswith("#"):
+    with open(p, "r", encoding="utf-8-sig") as f:
+        for lineno, line in enumerate(f, 1):
+            value = line.split("#", 1)[0].strip()
+            if not value:
                 continue
             try:
-                out.append(ipaddress.ip_network(t, strict=False))
-            except Exception:
-                pass
+                net = ipaddress.ip_network(value, strict=False)
+            except ValueError as exc:
+                raise ValueError(f"{p}:{lineno}: invalid CIDR {value!r}") from exc
+            if net.prefixlen == 0:
+                raise ValueError(f"{p}:{lineno}: default route forbidden")
+            out.append(net)
+    if not out:
+        raise ValueError(f"{p}: empty IP list")
     return out
 
 
 def read_any(base: str):
-    if os.path.exists(base + ".list"):
-        nets = read_nets(base + ".list")
-        if nets:
-            return nets
     return read_nets(base)
 
 
