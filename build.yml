@@ -1,0 +1,100 @@
+name: Build geoip
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '10 3 * * *'
+  push:
+    branches: [master]
+    paths-ignore: ['README.md', 'release/**']
+  pull_request:
+    branches: [master]
+
+permissions:
+  contents: read
+concurrency:
+  group: geoip-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GEOIP_VERSION: v0.0.0-20261108002638-dcb3001639b4
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.26.10'
+          cache: false
+      - name: Test set operations
+        run: python3 -m unittest -v test_ipsets
+      - name: Install pinned compiler
+        run: go install "github.com/v2fly/geoip@$GEOIP_VERSION"
+      - name: Download and prepare sources
+        run: python3 prepare.py
+      - name: Compile and verify
+        run: |
+          set -euo pipefail
+          geoip -c config.json
+          python3 verify_dat.py build/dist/geoip.dat build/text
+          mkdir -p dist/text
+          cp build/dist/geoip.dat dist/
+          cp build/text/*.txt dist/text/
+          cp build/manifest.json dist/
+          printf '%s\n' "$GEOIP_VERSION" > dist/compiler-version.txt
+          (cd dist && sha256sum geoip.dat > geoip.dat.sha256)
+          tar -czf dist/text.tar.gz -C dist text
+      - uses: actions/upload-artifact@v4
+        with:
+          name: geoip-build
+          path: dist/
+          if-no-files-found: error
+
+  publish:
+    if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v4
+        with:
+          name: geoip-build
+          path: dist
+      - name: Verify and publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          (cd dist && sha256sum -c geoip.dat.sha256)
+          python3 verify_dat.py dist/geoip.dat dist/text
+          tag="$(date -u +%Y%m%d%H%M)-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          gh release create "$tag" --target "$GITHUB_SHA" --title "$tag" --latest \
+            dist/geoip.dat dist/geoip.dat.sha256 dist/text.tar.gz dist/manifest.json dist/compiler-version.txt
+      - name: Update existing release branch without force push
+        run: |
+          set -euo pipefail
+          git fetch origin refs/heads/release:refs/remotes/origin/release
+          git worktree add --detach "$RUNNER_TEMP/geoip-release" refs/remotes/origin/release
+          work="$RUNNER_TEMP/geoip-release"
+          git -C "$work" rm -r --ignore-unmatch .
+          cp -a dist/. "$work/"
+          git -C "$work" add -A
+          git -C "$work" -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "GeoIP $GITHUB_RUN_ID" || {
+            git -C "$work" diff --cached --quiet || exit 1
+          }
+          git -C "$work" push origin HEAD:refs/heads/release
+      - name: Purge stable jsDelivr paths
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          for file in geoip.dat geoip.dat.sha256 manifest.json; do
+            curl -fsS --max-time 30 "https://purge.jsdelivr.net/gh/${GITHUB_REPOSITORY}@release/$file"
+          done
+          for file in dist/text/*.txt; do
+            curl -fsS --max-time 30 "https://purge.jsdelivr.net/gh/${GITHUB_REPOSITORY}@release/text/${file##*/}"
+          done

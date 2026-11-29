@@ -2,6 +2,7 @@
 """Download once, normalize and assemble routing categories; no network during compilation."""
 import argparse
 import hashlib
+from ipaddress import ip_network
 import json
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -14,18 +15,50 @@ SOURCES = json.loads((ROOT / "sources.json").read_text())
 def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
+def source_path(name, directory):
+    return directory / (name + (".json" if name == "openai_voice" else ".txt"))
+
+
+def read_source(name, path):
+    if name != "openai_voice":
+        return read_nets(path)
+    document = json.loads(path.read_text(encoding="utf-8-sig"))
+    if not isinstance(document, dict) or not isinstance(document.get("prefixes"), list) or not document["prefixes"]:
+        raise ValueError(f"Invalid or empty OpenAI prefixes: {path}")
+    networks = []
+    for i, entry in enumerate(document["prefixes"]):
+        if not isinstance(entry, dict):
+            raise ValueError(f"Invalid OpenAI prefix #{i}: {path}")
+        fields = [(key, version) for key, version in (("ipv4Prefix", 4), ("ipv6Prefix", 6)) if key in entry]
+        if len(fields) != 1:
+            raise ValueError(f"Expected one IP prefix in OpenAI entry #{i}: {path}")
+        key, version = fields[0]
+        value = entry[key]
+        if not isinstance(value, str) or "/" not in value:
+            raise ValueError(f"Invalid CIDR in OpenAI entry #{i}: {path}")
+        net = ip_network(value, strict=True)
+        if net.version != version or net.prefixlen == 0:
+            raise ValueError(f"Wrong IP version or default route in OpenAI entry #{i}: {path}")
+        networks.append(net)
+    return normalize(networks)
+
+
 def download(name, url, directory):
-    target = directory / (name + ".txt")
+    target = source_path(name, directory)
     temp = target.with_suffix(".part")
     subprocess.run(["curl", "--fail", "--silent", "--show-error", "--location",
                     "--retry", "3", "--retry-connrefused", "--connect-timeout", "15",
                     "--max-time", "120", "--output", str(temp), url], check=True)
-    read_nets(temp)
+    read_source(name, temp)
     temp.replace(target)
 
-SERVICE_CATEGORIES = ("discord", "telegram", "threema", "meta", "roblox")
+# Known overbroad Cloudflare range used by the legacy Discord feed.
+# Correct only this envelope; do not infer Cloudflare ownership elsewhere.
+CLOUDFLARE_LEGACY_SCOPE = (ip_network("104.16.0.0/12"),)
+
+SERVICE_CATEGORIES = ("discord", "telegram", "threema", "meta", "roblox", "openai")
 EXPECTED_CATEGORIES = frozenset((*SERVICE_CATEGORIES, "ban-ru", "cdn", "custom",
-                                 "direct", "private", "whitelist"))
+                                 "direct", "private", "whitelist", "cloudflare"))
 
 def union(*groups):
     return normalize([n for group in groups for n in group])
@@ -40,8 +73,14 @@ def validate_categories(categories):
     custom = categories["custom"]
     ban = categories["ban-ru"]
     proxy = union(ban, categories["cdn"])
-    if {n.version for n in categories["meta"]} != {4, 6}:
-        raise ValueError("Meta must contain IPv4 and IPv6")
+    for key in ("meta", "cloudflare"):
+        if {n.version for n in categories[key]} != {4, 6}:
+            raise ValueError(f"{key} must contain IPv4 and IPv6")
+    if op_intersection(categories["cloudflare"], private):
+        raise ValueError("Cloudflare overlaps private")
+    excess = op_difference(CLOUDFLARE_LEGACY_SCOPE, categories["cloudflare"])
+    if op_intersection(categories["discord"], excess):
+        raise ValueError("Discord exceeds official Cloudflare coverage in legacy /12")
     for key in SERVICE_CATEGORIES:
         if op_difference(categories[key], custom):
             raise ValueError(f"Missing {key} in custom")
@@ -55,18 +94,24 @@ def validate_categories(categories):
 
 def assemble(source, local):
     private = union(local["private"])
+    # Cloudflare is opt-in. The official feed validates the known overbroad
+    # legacy /12 without injecting unrelated official ranges into aggregates.
+    cloudflare = op_difference(union(source["cloudflare4"], source["cloudflare6"]), private)
+    excess = op_difference(CLOUDFLARE_LEGACY_SCOPE, cloudflare)
+    manual_custom = op_difference(local["custom"], excess)
     # Community Discord coverage includes shared GCP / Cloudflare ranges.
     raw_services = {
-        "discord": union(source["discord4"], source["discord6"]),
+        "discord": op_difference(union(source["discord4"], source["discord6"]), excess),
         "telegram": union(source["telegram"]),
         "threema": union(local["threema"]),
         "meta": union(source["meta"]),
         "roblox": union(local["roblox"], source["roblox4"]),
+        "openai": union(source["openai_voice"]),
     }
     # Service categories are public routing sets; private always takes priority.
     services = {key: op_difference(nets, private) for key, nets in raw_services.items()}
-    custom = op_difference(union(local["custom"], source["cloudflare4"],
-                                 source["cloudflare6"], *services.values()), private)
+    # Preserve legitimate manual/service overlaps, without injecting Cloudflare.
+    custom = op_difference(union(manual_custom, *services.values()), private)
     ban = op_difference(union(source["antifilter"], source["blocked"], custom), private)
     cdn = op_difference(source["cdn"], private)
     proxy = union(ban, cdn)
@@ -74,7 +119,7 @@ def assemble(source, local):
     direct = op_difference(direct_raw, union(proxy, private, local["list-del"]))
     whitelist = op_difference(source["whitelist"], union(proxy, private))
     categories = {"ban-ru": ban, "cdn": cdn, "custom": custom, "direct": direct,
-                  "private": private, "whitelist": whitelist, **services}
+                  "private": private, "whitelist": whitelist, "cloudflare": cloudflare, **services}
     validate_categories(categories)
     return categories
 
@@ -89,9 +134,9 @@ def main():
     if not args.offline:
         with ThreadPoolExecutor(max_workers=5) as pool:
             list(pool.map(lambda item: download(*item, inputs), SOURCES.items()))
-    paths = {k: inputs / (k + ".txt") for k in SOURCES}
+    paths = {k: source_path(k, inputs) for k in SOURCES}
     local = {k: ROOT / "changes" / (k + ".txt") for k in ("custom", "threema", "private", "roblox", "direct", "list-del")}
-    source = {k: read_nets(v) for k,v in paths.items()}
+    source = {k: read_source(k, v) for k,v in paths.items()}
     categories = assemble(source, {k: read_nets(v) for k,v in local.items()})
     for k, nets in sorted(categories.items()):
         write_list(str(output / (k + ".txt")), nets)

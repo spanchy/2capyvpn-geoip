@@ -20,6 +20,14 @@
       "type": "text",
       "action": "add",
       "args": {
+        "name": "cloudflare",
+        "uri": "./build/text/cloudflare.txt"
+      }
+    },
+    {
+      "type": "text",
+      "action": "add",
+      "args": {
         "name": "custom",
         "uri": "./build/text/custom.txt"
       }
@@ -46,6 +54,14 @@
       "args": {
         "name": "meta",
         "uri": "./build/text/meta.txt"
+      }
+    },
+    {
+      "type": "text",
+      "action": "add",
+      "args": {
+        "name": "openai",
+        "uri": "./build/text/openai.txt"
       }
     },
     {

@@ -18,5 +18,6 @@
   "dbip_kz": "https://raw.githubusercontent.com/hydraponique/countrydb/main/output/dbip-country-ipv4/kz.lst",
   "ipinfo_kz": "https://raw.githubusercontent.com/Davoyan/ipinfo/main/geo/geoip/kz.lst",
   "meta": "https://raw.githubusercontent.com/Loyalsoldier/geoip/release/text/facebook.txt",
-  "roblox4": "https://raw.githubusercontent.com/itdoginfo/allow-domains/main/Subnets/IPv4/roblox.lst"
+  "roblox4": "https://raw.githubusercontent.com/itdoginfo/allow-domains/main/Subnets/IPv4/roblox.lst",
+  "openai_voice": "https://openai.com/chatgpt-voice.json"
 }

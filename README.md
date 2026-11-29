@@ -7,7 +7,7 @@
 
 [![Build geoip](https://github.com/spanchy/2capyvpn-geoip/actions/workflows/build.yml/badge.svg)](https://github.com/spanchy/2capyvpn-geoip/actions/workflows/build.yml)
 [![GitHub Release](https://img.shields.io/github/v/release/spanchy/2capyvpn-geoip?label=Release)](https://github.com/spanchy/2capyvpn-geoip/releases/latest)
-![GeoIP](https://img.shields.io/badge/GeoIP-11%20categories-2563eb)
+![GeoIP](https://img.shields.io/badge/GeoIP-13%20categories-2563eb)
 ![IP](https://img.shields.io/badge/IP-IPv4%20%2F%20IPv6-0891b2)
 
 [Скачать geoip.dat](https://github.com/spanchy/2capyvpn-geoip/releases/latest/download/geoip.dat) · [Категории](#-категории-geoip) · [Использование](#-использование-с-xrayv2ray) · [Источники](#-источники-данных)
@@ -25,7 +25,8 @@
 - **Россия, Беларусь и Казахстан** — объединение данных GeoLite2, DB-IP и IPinfo в категории `direct`.
 - **VK Company и Яндекс** — дополнительные локальные диапазоны для прямой маршрутизации с учётом исключений.
 - **Discord, Telegram, Threema, Meta и Roblox** — отдельные категории, одновременно включённые в `custom` и `ban-ru`.
-- **Cloudflare** — официальные IPv4- и IPv6-диапазоны в составе `custom`.
+- **OpenAI** — официальные IP-адреса голосовых серверов ChatGPT, включённые в `custom` и `ban-ru`.
+- **Cloudflare** — отдельная категория официальных IPv4- и IPv6-диапазонов.
 - **CDN и whitelist** — отдельные списки из RussiaFancyLists.
 - Нормализация IPv4/IPv6, удаление дубликатов, объединение перекрывающихся CIDR и проверка конфликтов маршрутизации.
 
@@ -46,7 +47,7 @@
 
 ## 🗂 Категории GeoIP
 
-В сборке предусмотрено **11 категорий**. Направления `direct` и `proxy` в таблице — рекомендуемые назначения правил.
+В сборке предусмотрено **13 категорий**. Направления `direct` и `proxy` в таблице — рекомендуемые назначения правил.
 
 | Категория | Содержимое | Маршрутизация |
 | :--- | :--- | :---: |
@@ -55,12 +56,14 @@
 | `geoip:whitelist` | Белый список за вычетом проксируемых и специальных сетей | `direct` |
 | `geoip:ban-ru` | AntiFilter, Russia Blocked IPs и весь `custom` | `proxy` |
 | `geoip:cdn` | CDN из RussiaFancyLists | `proxy` |
-| `geoip:custom` | Ручной список, Cloudflare и все пять сервисных категорий | `proxy` |
+| `geoip:custom` | Ручной список и шесть сервисных категорий | `proxy` |
 | `geoip:discord` | Голосовая и связанная инфраструктура Discord | `proxy` |
 | `geoip:telegram` | Официальные CIDR Telegram | `proxy` |
 | `geoip:threema` | Локальный список сетей Threema | `proxy` |
 | `geoip:meta` | Общая инфраструктура Meta: WhatsApp, Facebook, Instagram и другие сервисы | `proxy` |
 | `geoip:roblox` | Локальные и внешние диапазоны Roblox | `proxy` |
+| `geoip:openai` | Официальные сети ChatGPT Voice | `proxy` |
+| `geoip:cloudflare` | Официальные сети Cloudflare | по необходимости |
 
 <details>
 <summary><b>📄 Прямые ссылки на текстовые списки сервисов</b></summary>
@@ -72,6 +75,8 @@
 | Threema | [threema.txt](https://raw.githubusercontent.com/spanchy/2capyvpn-geoip/release/text/threema.txt) | [CDN](https://cdn.jsdelivr.net/gh/spanchy/2capyvpn-geoip@release/text/threema.txt) |
 | Meta | [meta.txt](https://raw.githubusercontent.com/spanchy/2capyvpn-geoip/release/text/meta.txt) | [CDN](https://cdn.jsdelivr.net/gh/spanchy/2capyvpn-geoip@release/text/meta.txt) |
 | Roblox | [roblox.txt](https://raw.githubusercontent.com/spanchy/2capyvpn-geoip/release/text/roblox.txt) | [CDN](https://cdn.jsdelivr.net/gh/spanchy/2capyvpn-geoip@release/text/roblox.txt) |
+| OpenAI | [openai.txt](https://raw.githubusercontent.com/spanchy/2capyvpn-geoip/release/text/openai.txt) | [CDN](https://cdn.jsdelivr.net/gh/spanchy/2capyvpn-geoip@release/text/openai.txt) |
+| Cloudflare | [cloudflare.txt](https://raw.githubusercontent.com/spanchy/2capyvpn-geoip/release/text/cloudflare.txt) | [CDN](https://cdn.jsdelivr.net/gh/spanchy/2capyvpn-geoip@release/text/cloudflare.txt) |
 | Custom | [custom.txt](https://raw.githubusercontent.com/spanchy/2capyvpn-geoip/release/text/custom.txt) | [CDN](https://cdn.jsdelivr.net/gh/spanchy/2capyvpn-geoip@release/text/custom.txt) |
 | Ban-RU | [ban-ru.txt](https://raw.githubusercontent.com/spanchy/2capyvpn-geoip/release/text/ban-ru.txt) | [CDN](https://cdn.jsdelivr.net/gh/spanchy/2capyvpn-geoip@release/text/ban-ru.txt) |
 
@@ -82,24 +87,25 @@
 ```mermaid
 flowchart TD
     M[Ручной custom.txt] --> C[geoip:custom]
-    CF[Cloudflare] --> C
+    CF[Официальные сети Cloudflare] --> F[geoip:cloudflare]
     D[geoip:discord] --> C
     T[geoip:telegram] --> C
     TH[geoip:threema] --> C
     ME[geoip:meta] --> C
     R[geoip:roblox] --> C
+    O[geoip:openai] --> C
     C --> B[geoip:ban-ru]
     A[AntiFilter] --> B
     RB[Russia Blocked IPs] --> B
 ```
 
-- **`custom`** — объединение ручного списка, Cloudflare, Discord, Telegram, Threema, Meta и Roblox за вычетом `private`.
+- **`custom`** — объединение ручного списка, Discord, Telegram, Threema, Meta, Roblox и OpenAI (ChatGPT Voice) за вычетом `private`.
 - **`ban-ru`** — объединение AntiFilter, Russia Blocked IPs и `custom` за вычетом `private`.
-- **`cdn`** — самостоятельная категория, не включаемая принудительно в `custom` или `ban-ru`.
+- **`cdn` и `cloudflare`** — самостоятельные категории, не добавляемые целиком в `custom` или `ban-ru`. Ручные диапазоны Cloudflare и сети из списка Discord сохранены. Диапазон `104.16.0.0/12` ограничивается официальными сетями Cloudflare при сборке.
 - **`direct`** — объединение страновых баз RU/BY/KZ и `changes/direct.txt` за вычетом `ban-ru`, `cdn`, `private` и `changes/list-del.txt`.
 - **`whitelist`** — исходный белый список за вычетом `ban-ru`, `cdn` и `private`.
 
-Все пять сервисных категорий являются подмножествами `custom` и `ban-ru`. Это намеренное дублирование между категориями, позволяющее выбирать как отдельные сервисы, так и общий список. Внутри каждой категории сети нормализуются без расширения их покрытия.
+Все шесть сервисных категорий являются подмножествами `custom` и `ban-ru`. Это намеренное дублирование между категориями, позволяющее выбирать как отдельные сервисы, так и общий список. Внутри каждой категории сети нормализуются без расширения их покрытия.
 
 > [!WARNING]
 > `ban-ru` и `custom` включают не только фактически заблокированные адреса, но и общую инфраструктуру сервисов и CDN. Discord может охватывать общие сети Google Cloud и Cloudflare; Meta — общие сети нескольких продуктов компании. Списки Threema и Roblox не гарантируют полного покрытия.
@@ -157,16 +163,19 @@ flowchart TD
     "geoip:telegram",
     "geoip:threema",
     "geoip:meta",
-    "geoip:roblox"
+    "geoip:roblox",
+    "geoip:openai"
   ],
   "outboundTag": "proxy"
 }
 ```
 
-Можно оставить только необходимые категории или назначить им разные исходящие подключения отдельными правилами.
+Можно оставить только необходимые категории или назначить им разные исходящие подключения отдельными правилами. Для проксирования всех официальных сетей Cloudflare добавьте `geoip:cloudflare` отдельным правилом перед `direct` и `whitelist`.
+
+Для AI-сервисов рекомендуется использовать доменные правила из совместимого `geosite.dat`, например `geosite:openai`, `geosite:anthropic`, `geosite:google-deepmind` или `geosite:category-ai-!cn`. Категория `geoip:openai` дополняет их IP-адресами голосового режима ChatGPT (UDP 3478, TCP 443), но не покрывает весь веб-интерфейс и API.
 
 > [!TIP]
-> Правила проверяются по порядку. Размещайте исключения и специфичные правила раньше общих. Если `geoip:ban-ru` уже направляется в `proxy`, перечислять `custom` и пять сервисных категорий с тем же тегом не требуется. Для трафика, не совпавшего ни с одним правилом, настройте поведение по умолчанию в своей конфигурации. Для мессенджеров дополнительно полезны соответствующие доменные правила из совместимого `geosite.dat` и поддержка UDP.
+> Правила проверяются по порядку. Размещайте исключения и специфичные правила раньше общих. Если `geoip:ban-ru` уже направляется в `proxy`, перечислять `custom` и шесть сервисных категорий с тем же тегом не требуется. Для трафика, не совпавшего ни с одним правилом, настройте поведение по умолчанию в своей конфигурации. Для мессенджеров дополнительно полезны соответствующие доменные правила из совместимого `geosite.dat` и поддержка UDP.
 
 ## 📅 Обновления
 
@@ -192,7 +201,8 @@ flowchart TD
 | [Noktomezo/RussiaFancyLists](https://github.com/Noktomezo/RussiaFancyLists) | `cdn.lst` и `cidr.lst` для CDN и whitelist |
 | [itdoginfo/allow-domains](https://github.com/itdoginfo/allow-domains) | Discord IPv4/IPv6 и Roblox IPv4 |
 | [Telegram](https://core.telegram.org/resources/cidr.txt) | Официальные сети Telegram |
-| [Cloudflare IPv4](https://www.cloudflare.com/ips-v4/) / [IPv6](https://www.cloudflare.com/ips-v6/) | Официальные сети Cloudflare |
+| [Cloudflare IPv4](https://www.cloudflare.com/ips-v4/) / [IPv6](https://www.cloudflare.com/ips-v6/) | Отдельная категория Cloudflare и проверка ручных диапазонов Discord |
+| [OpenAI — chatgpt-voice.json](https://openai.com/chatgpt-voice.json) | Официальные сети голосовых серверов ChatGPT |
 | [Loyalsoldier/geoip — facebook.txt](https://raw.githubusercontent.com/Loyalsoldier/geoip/release/text/facebook.txt) | IPv4/IPv6 инфраструктуры Meta |
 | [changes/](changes/) | Ручные диапазоны, исключения, Threema, Roblox и private |
 | [v2fly/geoip](https://github.com/v2fly/geoip) | Компилятор формата `geoip.dat` |
@@ -218,7 +228,7 @@ python3 verify_dat.py build/dist/geoip.dat build/text
 
 Результат: `build/dist/geoip.dat`. Текстовые категории — `build/text/`, манифест — `build/manifest.json`. Для повторной обработки уже загруженных источников предусмотрен `python3 prepare.py --offline`.
 
-Сборка проверяет корректность и непустоту списков, запрещает маршруты `/0`, нормализует сети, проверяет включение сервисов в `custom` и `ban-ru`, наличие IPv4/IPv6 в Meta и отсутствие пересечения проксируемых категорий с `direct`, `whitelist` и `private`. Готовый DAT сверяется с текстовыми списками. В манифесте сохраняются SHA-256 и статистика; хеши используются для контроля содержимого, а не как подтверждение подлинности источника.
+Сборка проверяет корректность и непустоту списков, запрещает маршруты `/0`, нормализует сети, проверяет включение сервисов в `custom` и `ban-ru`, наличие IPv4/IPv6 в Meta и отсутствие пересечения `ban-ru` и `cdn` с `direct`, `whitelist` и `private`. Самостоятельная категория `cloudflare` может пересекаться с другими списками. Готовый DAT сверяется с текстовыми списками. В манифесте сохраняются SHA-256 и статистика; хеши используются для контроля содержимого, а не как подтверждение подлинности источника.
 
 Перед переходом на новую сборку рекомендуется запустить workflow в `test`, проверить манифест и изменение покрытия, затем объединить изменения с `master`. Ветка `release` должна существовать и разрешать запись GitHub Actions. Сгенерированные файлы больше не коммитятся в `master`. Старые ручные диапазоны MEGA и Sephora сохранены и требуют дополнительной проверки принадлежности. При сопровождении учитывайте лицензии внешних источников и контролируйте неожиданные изменения покрытия.
 

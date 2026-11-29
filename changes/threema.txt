@@ -7,3 +7,8 @@
 5.148.189.112/28
 78.47.123.84
 212.103.68.0/26
+
+# Additional Threema-owned routed prefixes; BGP/RIPE review 2026-11-29
+203.56.114.0/23
+2a14:3e40::/32
+2a14:3e44::/32
