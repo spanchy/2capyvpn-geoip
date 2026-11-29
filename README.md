@@ -103,7 +103,7 @@ flowchart TD
 - **`custom`** — объединение ручного списка, Discord, Telegram, Threema, Meta, Roblox и OpenAI (ChatGPT Voice) за вычетом `private`.
 - **`ban-ru`** — объединение AntiFilter, Russia Blocked IPs и `custom` за вычетом `private`.
 - **`cdn`** — самостоятельная категория за вычетом всех сетей RU/BY/KZ из GeoLite2, DB-IP, IPinfo, `changes/direct.txt` и `private`.
-- **`cloudflare`** — официальные сети и расширенный список Loyalsoldier за вычетом `private`. Не добавляется целиком в `custom` и `ban-ru`. Для ручного списка и Discord диапазон `104.16.0.0/12` по-прежнему ограничивается официальными CDN-сетями Cloudflare.
+- **`cloudflare`** — официальные сети и расширенный список Loyalsoldier за вычетом `private`. Не добавляется целиком в `custom` и `ban-ru`. Для Discord диапазон `104.16.0.0/12` ограничивается официальными CDN-сетями Cloudflare. В `changes/custom.txt` корректируется только явно указанный `/12`; отдельно добавленные подсети сохраняются.
 - **`direct`** — объединение страновых баз RU/BY/KZ и `changes/direct.txt` за вычетом `ban-ru`, `private` и `changes/list-del.txt`. Локальные сети больше не исключаются из `direct` из-за CDN.
 - **`whitelist`** — исходный белый список за вычетом `ban-ru`, `cdn` и `private`.
 
@@ -186,7 +186,7 @@ flowchart TD
 Сборка запускается через GitHub Actions:
 
 - ежедневно в **03:10 UTC**;
-- при изменениях в ветках `master` (кроме изменений в README.md, `.gitignore` и `release/**`);
+- при изменениях в ветках `master` и `test` (кроме изменений только README и `release/**`);
 - при pull request в `master`;
 - вручную через **Actions → Build geoip → Run workflow**.
 
@@ -205,14 +205,14 @@ flowchart TD
 | [Noktomezo/RussiaFancyLists](https://github.com/Noktomezo/RussiaFancyLists) | `cdn.lst` и `cidr.lst` для CDN и whitelist |
 | [itdoginfo/allow-domains](https://github.com/itdoginfo/allow-domains) | Discord IPv4/IPv6 и Roblox IPv4 |
 | [Telegram](https://core.telegram.org/resources/cidr.txt) | Официальные сети Telegram |
-| [Cloudflare IPv4](https://www.cloudflare.com/ips-v4/) / [IPv6](https://www.cloudflare.com/ips-v6/) | Официальные CDN-сети и коррекция ручных диапазонов/Discord |
+| [Cloudflare IPv4](https://www.cloudflare.com/ips-v4/) / [IPv6](https://www.cloudflare.com/ips-v6/) | Официальные CDN-сети и коррекция `104.16.0.0/12` |
 | [Loyalsoldier/geoip — cloudflare.txt](https://raw.githubusercontent.com/Loyalsoldier/geoip/release/text/cloudflare.txt) | Расширенная инфраструктура Cloudflare по ASN, включая AS13335 |
 | [OpenAI — chatgpt-voice.json](https://openai.com/chatgpt-voice.json) | Официальные сети голосовых серверов ChatGPT |
 | [Loyalsoldier/geoip — facebook.txt](https://raw.githubusercontent.com/Loyalsoldier/geoip/release/text/facebook.txt) | IPv4/IPv6 инфраструктуры Meta |
 | [changes/](changes/) | Ручные диапазоны, исключения, Threema, Roblox и private |
 | [v2fly/geoip](https://github.com/v2fly/geoip) | Компилятор формата `geoip.dat` |
 
-Для Meta используется готовая категория `meta` от Loyalsoldier. Для Roblox внешний список IPv4 дополняет локальный. Threema поддерживается локально. Поддержка IPv6 в формате базы не означает наличие IPv6-данных во всех источниках.
+Для Meta используется готовая категория `facebook` от Loyalsoldier, переименованная в `meta`. Она включает общие сети Meta. Для Roblox внешний список IPv4 дополняет локальный. Threema поддерживается локально. Поддержка IPv6 в формате базы не означает наличие IPv6-данных во всех источниках.
 
 ## ⚙️ Сборка и проверка
 
@@ -236,7 +236,7 @@ python3 compile_geoip.py
 
 Сборка проверяет корректность и непустоту списков, запрещает маршруты `/0`, нормализует сети, проверяет включение сервисов в `custom` и `ban-ru`, наличие IPv4/IPv6 в Meta и Cloudflare и отсутствие пересечения `ban-ru` и `cdn` с `direct`, `whitelist` и `private`. Дополнительно проверяется отсутствие пересечений CDN с исходными сетями RU/BY/KZ и `changes/direct.txt`. Самостоятельная категория `cloudflare` может пересекаться с другими списками. Готовый DAT сверяется с текстовыми списками и официальными CIDR Cloudflare из `manifest.json` (манифест должен находиться рядом с каталогом `text/`). В манифесте сохраняются SHA-256 и статистика, включая `cdn_filter` (исключённые из CDN сети и восстановленные в `direct`) и `cloudflare_coverage` (официальные и дополнительные сети); хеши используются для контроля содержимого, а не как подтверждение подлинности источника.
 
-Перед переходом на новую сборку рекомендуется запустить workflow в `dev`, проверить манифест и изменение покрытия, затем объединить изменения с `master`. Ветка `release` должна существовать и разрешать запись GitHub Actions. Сгенерированные файлы больше не коммитятся в `master`. Старые ручные диапазоны MEGA и Sephora сохранены и требуют дополнительной проверки принадлежности. При сопровождении учитывайте лицензии внешних источников и контролируйте неожиданные изменения покрытия.
+Перед переходом на новую сборку рекомендуется запустить workflow в `test`, проверить манифест и изменение покрытия, затем объединить изменения с `master`. Ветка `release` должна существовать и разрешать запись GitHub Actions. Сгенерированные файлы больше не коммитятся в `master`. Старые ручные диапазоны MEGA и Sephora сохранены и требуют дополнительной проверки принадлежности. При сопровождении учитывайте лицензии внешних источников и контролируйте неожиданные изменения покрытия.
 
 </details>
 
