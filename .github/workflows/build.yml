@@ -2,227 +2,115 @@ name: Build geoip
 on:
   workflow_dispatch:
   schedule:
-    - cron: "0 0 * * 1"
+    - cron: '10 3 * * *'
   push:
-    branches:
-      - master
-    paths-ignore:
-      - "README.md"
-      - ".gitignore"
-      - "LICENSE"
-      - "release/**"
+    branches: [master]
+    paths-ignore: ['README.md', 'release/**']
+  pull_request:
+    branches: [master]
 
 permissions:
-  contents: write
+  contents: read
+concurrency:
+  group: geoip-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   build:
-    name: Build
     runs-on: ubuntu-latest
-
+    timeout-minutes: 20
+    env:
+      GEOIP_VERSION: v0.0.0-20261108002638-dcb3001639b4
     steps:
-      - name: Checkout codebase
-        uses: actions/checkout@v7
+      - uses: actions/checkout@v7
         with:
-          fetch-depth: 1
-
-      - name: Checkout v2fly/geoip
-        uses: actions/checkout@v7
+          persist-credentials: false
+      - uses: actions/setup-go@v7
         with:
-          repository: v2fly/geoip
-          path: geoip
-          fetch-depth: 1
-
-      - name: Set up Go
-        uses: actions/setup-go@v7
+          go-version: '1.26.10'
+          cache: false
+      - name: Test set operations
+        run: python3 -m unittest -v test_ipsets test_build_paths
+      - name: Install pinned compiler
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/geoip-bin"
+          GOBIN="$RUNNER_TEMP/geoip-bin" go install "github.com/v2fly/geoip@$GEOIP_VERSION"
+          test -x "$RUNNER_TEMP/geoip-bin/geoip"
+      - name: Smoke test pinned compiler
+        run: |
+          GEOIP_TEST_COMPILER="$RUNNER_TEMP/geoip-bin/geoip" python3 -m unittest -v test_build_paths.TestBuildPaths.test_real_compiler
+      - name: Download and prepare sources
+        run: |
+          cd "$GITHUB_WORKSPACE"
+          python3 prepare.py
+          python3 compile_geoip.py --check-only
+      - name: Compile and verify
+        run: |
+          set -euo pipefail
+          cd "$GITHUB_WORKSPACE"
+          python3 compile_geoip.py --compiler "$RUNNER_TEMP/geoip-bin/geoip"
+          rm -rf dist
+          mkdir -p dist/text
+          cp build/dist/geoip.dat dist/
+          cp build/text/*.txt dist/text/
+          cp build/manifest.json dist/
+          printf '%s\n' "$GEOIP_VERSION" > dist/compiler-version.txt
+          (cd dist && sha256sum geoip.dat > geoip.dat.sha256)
+          tar -czf dist/text.tar.gz -C dist text
+      - uses: actions/upload-artifact@v4
         with:
-          go-version-file: geoip/go.mod
-          cache: true
-          cache-dependency-path: geoip/go.sum
+          name: geoip-build
+          path: dist/
+          if-no-files-found: error
 
-      - name: Overlay custom files over geoip
-        run: |
-          set -euo pipefail
-          cp -f ./*.json geoip/ 2>/dev/null || true
-          cp -f ./changes/*.txt  geoip/ 2>/dev/null || true
-          cp -f ./*.py   geoip/ 2>/dev/null || true
-
-      - name: Set tag
-        if: github.ref_name == 'master'
-        run: |
-          set -euo pipefail
-          DAILY_TAG=$(date +%Y%m%d%H%M)
-          echo "DAILY_TAG=$DAILY_TAG" >> "$GITHUB_ENV"
-
-      - name: Create Tag
-        if: github.ref_name == 'master'
-        uses: actions/github-script@v9
+  publish:
+    if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v4
         with:
-          script: |
-            const { DAILY_TAG } = process.env
-            await github.rest.git.createRef({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              ref: `refs/tags/${DAILY_TAG}`,
-              sha: context.sha
-            })
-
-      - name: Download inputs (IP lists + Geobases)
-        working-directory: geoip
+          name: geoip-build
+          path: dist
+      - name: Verify and publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          CURL="curl -fsSL --retry 3 --retry-delay 2 --retry-connrefused"
-
-          $CURL -o antifilter-allyouneed.lst https://antifilter.download/list/allyouneed.lst
-          $CURL -o eduard256.txt https://raw.githubusercontent.com/eduard256/russia-blocked-ips/main/ip.txt
-          $CURL -o russiafancy-cdn.lst https://raw.githubusercontent.com/Noktomezo/RussiaFancyLists/main/lists/blacklist/ipsets/cdn.lst
-          $CURL -o discord-voice.txt https://raw.githubusercontent.com/GhostRooter0953/discord-voice-ips/refs/heads/master/voice_domains/discord-voice-ip-list
-          $CURL -o whitelist-source.lst https://raw.githubusercontent.com/Noktomezo/RussiaFancyLists/main/lists/whitelist/cidr.lst
-          test -s antifilter-allyouneed.lst
-          test -s eduard256.txt
-          test -s russiafancy-cdn.lst
-          test -s discord-voice.txt
-          test -s whitelist-source.lst
-
-          $CURL -o geolite_ru.lst https://raw.githubusercontent.com/hydraponique/countrydb/refs/heads/main/output/geolite2-geo-whois-asn-country-ipv4/ru.lst
-          $CURL -o geolite_by.lst https://raw.githubusercontent.com/hydraponique/countrydb/refs/heads/main/output/geolite2-geo-whois-asn-country-ipv4/by.lst
-          $CURL -o geolite_kz.lst https://raw.githubusercontent.com/hydraponique/countrydb/refs/heads/main/output/geolite2-geo-whois-asn-country-ipv4/kz.lst
-          $CURL -o ipinfo_ru.lst https://raw.githubusercontent.com/Davoyan/ipinfo/refs/heads/main/geo/geoip/ru.lst
-          $CURL -o ipinfo_by.lst https://raw.githubusercontent.com/Davoyan/ipinfo/refs/heads/main/geo/geoip/by.lst
-          $CURL -o ipinfo_kz.lst https://raw.githubusercontent.com/Davoyan/ipinfo/refs/heads/main/geo/geoip/kz.lst
-          $CURL -o dbip_ru.lst https://raw.githubusercontent.com/hydraponique/countrydb/refs/heads/main/output/dbip-country-ipv4/ru.lst
-          $CURL -o dbip_by.lst https://raw.githubusercontent.com/hydraponique/countrydb/refs/heads/main/output/dbip-country-ipv4/by.lst
-          $CURL -o dbip_kz.lst https://raw.githubusercontent.com/hydraponique/countrydb/refs/heads/main/output/dbip-country-ipv4/kz.lst
-          
-      - name: Build geoip tool
-        working-directory: geoip
-        run: |
-          set -euo pipefail
-          go build -o geoip
-
-      - name: Generate geoip artifacts
-        working-directory: geoip
-        run: |
-          set -euo pipefail
-          rm -rf tmp output
-          mkdir -p tmp/text output/dat output/text
-          rm -f ./tmp/text/prepare.txt
-          : > ./tmp/text/prepare.txt
-
-          python3 ipset_ops.py --mode union \
-            --set ./antifilter-allyouneed.lst,./eduard256.txt,./threema.txt,./custom.txt,./discord-voice.txt \
-            --out ./ban-ru.txt
-          python3 ipset_ops.py --mode union \
-            --set ./russiafancy-cdn.lst \
-            --out ./cdn.txt
-          python3 ipset_ops.py --mode diff \
-            --A ./whitelist-source.lst \
-            --B ./ban-ru.txt \
-            --out ./whitelist.txt
-
-          for f in ./geolite_ru.lst ./geolite_by.lst ./geolite_kz.lst ./ipinfo_ru.lst ./ipinfo_by.lst ./ipinfo_kz.lst ./dbip_ru.lst ./dbip_by.lst ./dbip_kz.lst ./direct.txt; do
-            if [ -f "$f" ]; then
-              cat "$f" >> ./tmp/text/prepare.txt
-              printf '\n' >> ./tmp/text/prepare.txt
-            fi
+          cd "$GITHUB_WORKSPACE"
+          for file in geoip.dat geoip.dat.sha256 text.tar.gz manifest.json compiler-version.txt; do
+            test -s "dist/$file"
           done
-          
-          python3 ipset_ops.py --mode diff \
-            --A ./tmp/text/prepare.txt \
-            --B ./ban-ru.txt,./cdn.txt,./threema.txt,./custom.txt,./list-del.txt \
-            --out ./tmp/text/final.txt
-
-          ./geoip -c config.json
-          ls -l output/dat/*.dat
-
-      - name: Prepare workdir (copy ALL text files + clean with awk)
+          (cd dist && sha256sum -c geoip.dat.sha256)
+          python3 verify_dat.py dist/geoip.dat dist/text
+          tag="$(date -u +%Y%m%d%H%M)-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          gh release create "$tag" --target "$GITHUB_SHA" --title "$tag" --latest \
+            dist/geoip.dat dist/geoip.dat.sha256 dist/text.tar.gz dist/manifest.json dist/compiler-version.txt
+      - name: Update existing release branch without force push
         run: |
           set -euo pipefail
-
-          work=/tmp/geoip-text
-          rm -rf "$work"
-          mkdir -p "$work"
-
-          shopt -s nullglob
-          cp -f geoip/output/text/*.txt "$work"/
-          shopt -u nullglob
-
-          for f in "$work"/*.txt; do
-            tmp="$(mktemp)"
-            awk '
-              function trim(s){ sub(/^[ \t]+/,"",s); sub(/[ \t]+$/,"",s); return s }
-              {
-                gsub(/\r/,"")
-                s=$0
-
-                sub(/[ \t]*#.*/,  "", s)
-                sub(/[ \t]*\/\/.*/, "", s)
-                sub(/[ \t]*@.*/,  "", s)
-
-                s=trim(s)
-                if (s=="") next
-                print s
-              }
-            ' "$f" > "$tmp"
-            mv "$tmp" "$f"
+          cd "$GITHUB_WORKSPACE"
+          git fetch origin refs/heads/release:refs/remotes/origin/release
+          git worktree add --detach "$RUNNER_TEMP/geoip-release" refs/remotes/origin/release
+          work="$RUNNER_TEMP/geoip-release"
+          git -C "$work" rm -r --ignore-unmatch .
+          cp -a dist/. "$work/"
+          git -C "$work" add -A
+          git -C "$work" -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "GeoIP $GITHUB_RUN_ID" || {
+            git -C "$work" diff --cached --quiet || exit 1
+          }
+          git -C "$work" push origin HEAD:refs/heads/release
+      - name: Purge stable jsDelivr paths
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          for file in geoip.dat geoip.dat.sha256 manifest.json compiler-version.txt text.tar.gz; do
+            curl -fsS --max-time 30 "https://purge.jsdelivr.net/gh/${GITHUB_REPOSITORY}@release/$file"
           done
-
-      - name: Prepare release directory and archives
-        if: github.ref_name == 'master'
-        run: |
-          set -euo pipefail
-          rm -rf release
-          rm -rf /tmp/release
-          mkdir -p release/text
-          cp geoip/output/dat/*.dat release/
-          cp -f /tmp/geoip-text/*.txt release/text/
-          rm -f /tmp/text.tar.gz
-          tar -czf /tmp/text.tar.gz -C release text
-          test -s /tmp/text.tar.gz
-          sha256sum release/geoip.dat > release/geoip.dat.sha256
-          cp -r release /tmp/release
-
-      - name: Git push assets to "release" branch
-        if: github.ref_name == 'master'
-        run: |
-          cd release || exit 1
-          git init
-          git config --local user.name "spanchy"
-          git config --local user.email "spanchy@users.noreply.github.com"
-          git checkout -b release
-          git add -A
-          git commit -m "Release ${{ env.DAILY_TAG }}"
-          git remote add origin "https://${{ github.actor }}:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}"
-          git push -f -u origin release
-          cd .. || exit 1
-          git config --local user.name "spanchy"
-          git config --local user.email "spanchy@users.noreply.github.com"
-          git checkout master
-          rm -rf release
-          cp -r /tmp/release ./release
-          git add release/
-          git commit -m "Release ${{ env.DAILY_TAG }}" || echo "No changes to commit"
-          git push origin master
-          
-      - name: Purge jsdelivr CDN
-        if: github.ref_name == 'master'
-        run: |
-          set -euo pipefail
-          cd release || exit 1
-          find . -type f -print0 | while IFS= read -r -d '' f; do
-            rel="${f#./}"
-            curl -i "https://purge.jsdelivr.net/gh/${{ github.repository }}@${{ env.DAILY_TAG }}/release/${rel}"
+          for file in dist/text/*.txt; do
+            curl -fsS --max-time 30 "https://purge.jsdelivr.net/gh/${GITHUB_REPOSITORY}@release/text/${file##*/}"
           done
-
-      - name: Publish release
-        if: github.ref_name == 'master'
-        uses: softprops/action-gh-release@v3
-        with:
-          tag_name: ${{ env.DAILY_TAG }}
-          name: ${{ env.DAILY_TAG }}
-          prerelease: false
-          draft: false
-          files: |
-            release/*.dat
-            release/*.dat.sha256
-            /tmp/text.tar.gz

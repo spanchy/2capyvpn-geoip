@@ -217,14 +217,15 @@ flowchart TD
 Требуются Python 3, `curl`, Go 1.26.10, доступ к сети и наличие каталога `$(go env GOPATH)/bin` в `PATH`.
 
 ```bash
-python3 -m unittest -v test_ipsets
+python3 -m unittest -v test_ipsets test_build_paths
 python3 prepare.py
 
 go install github.com/v2fly/geoip@v0.0.0-20261108002638-dcb3001639b4
 export PATH="$(go env GOPATH)/bin:$PATH"
-geoip -c config.json
-python3 verify_dat.py build/dist/geoip.dat build/text
+python3 compile_geoip.py
 ```
+
+Компилятор запускается через `compile_geoip.py`: скрипт проверяет все входные файлы и их SHA-256 по манифесту, использует абсолютные пути и проверяет готовый DAT. Для проверки без компиляции: `python3 compile_geoip.py --check-only`.
 
 Результат: `build/dist/geoip.dat`. Текстовые категории — `build/text/`, манифест — `build/manifest.json`. Для повторной обработки уже загруженных источников предусмотрен `python3 prepare.py --offline`.
 

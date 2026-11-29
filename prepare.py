@@ -129,6 +129,8 @@ def main():
     args = parser.parse_args()
     inputs = ROOT / "build/sources"
     output = ROOT / "build/text"
+    # Invalidate the previous build before preparing fresh inputs.
+    (ROOT / "build/manifest.json").unlink(missing_ok=True)
     inputs.mkdir(parents=True, exist_ok=True)
     output.mkdir(parents=True, exist_ok=True)
     if not args.offline:
@@ -138,6 +140,9 @@ def main():
     local = {k: ROOT / "changes" / (k + ".txt") for k in ("custom", "threema", "private", "roblox", "direct", "list-del")}
     source = {k: read_source(k, v) for k,v in paths.items()}
     categories = assemble(source, {k: read_nets(v) for k,v in local.items()})
+    for path in output.glob("*.txt"):
+        if path.stem not in EXPECTED_CATEGORIES:
+            path.unlink()
     for k, nets in sorted(categories.items()):
         write_list(str(output / (k + ".txt")), nets)
         print(k, len(nets))
