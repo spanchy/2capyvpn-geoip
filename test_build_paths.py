@@ -11,6 +11,9 @@ from unittest.mock import patch
 
 from prepare import ROOT, SOURCES, EXPECTED_CATEGORIES, source_path
 from compile_geoip import preflight, compile_geoip
+from verify_dat import verify
+from ipset_ops import read_nets, normalize
+from ipaddress import ip_network
 
 
 class TestBuildPaths(unittest.TestCase):
@@ -27,6 +30,7 @@ class TestBuildPaths(unittest.TestCase):
         inputs.mkdir(parents=True)
         fixtures = {name: '192.0.2.0/24' for name in SOURCES}
         fixtures.update(antifilter='192.0.2.1/32', blocked='192.0.2.2/32', cdn='192.0.2.3/32\n198.51.100.0/24', discord4='192.0.2.4/32', discord6='2001:db8::1/128', telegram='192.0.2.5/32', cloudflare4='192.0.2.6/32', cloudflare6='2001:db8::2/128', meta='192.0.2.11/32\n2001:db8::3/128', roblox4='192.0.2.12/32')
+        fixtures['cloudflare_asn'] = '104.28.0.0/14\n2001:db8:ffff::/48'
         for name, value in fixtures.items():
             path = source_path(name, inputs)
             if name == 'openai_voice':
@@ -44,6 +48,10 @@ class TestBuildPaths(unittest.TestCase):
         runtime, dat, text = preflight(self.root)
         cfg = json.loads(runtime.read_text())
         manifest = json.loads((self.root / 'build/manifest.json').read_text())
+        self.assertEqual(manifest['cloudflare_coverage']['added_by_asn']['ipv4_addresses'], 262144)
+        self.assertEqual(manifest['cloudflare_coverage']['added_by_asn']['ipv6_cidr'], 1)
+        self.assertIn('104.28.0.0/14', (text / 'cloudflare.txt').read_text())
+        self.assertNotIn('104.28.0.0/14', (text / 'custom.txt').read_text())
         self.assertEqual(manifest['cdn_filter']['removed_local_total']['ipv4_addresses'], 1)
         self.assertEqual(manifest['cdn_filter']['restored_to_direct']['ipv4_addresses'], 1)
         self.assertEqual(manifest['cdn_filter']['after_local_filter']['ipv4_addresses'], 256)
@@ -57,6 +65,40 @@ class TestBuildPaths(unittest.TestCase):
         self.assertEqual(Path(args['outputDir']) / args['outputName'], dat)
         self.assertTrue(dat.parent.is_dir())
         subprocess.run([sys.executable, str(self.root / 'compile_geoip.py'), '--check-only'], cwd=self.foreign, check=True, capture_output=True)
+
+    def test_missing_or_invalid_expanded_cloudflare(self):
+        path = self.root / 'build/sources/cloudflare_asn.txt'
+        original = path.read_text()
+        for invalid in (None, '', '<html>error</html>', '104.28.0.0/14', '0.0.0.0/0\n2001:db8::/32'):
+            with self.subTest(invalid=invalid):
+                if invalid is None:
+                    path.unlink()
+                else:
+                    path.write_text(invalid)
+                with self.assertRaises(subprocess.CalledProcessError):
+                    self.run_prepare()
+                self.assertFalse((self.root / 'build/manifest.json').exists())
+                path.write_text(original)
+                self.run_prepare()
+
+    def test_dat_uses_official_not_expanded_cloudflare(self):
+        text = self.root / 'build/text'
+        manifest = self.root / 'build/manifest.json'
+        actual = {p.stem: normalize(read_nets(p)) for p in text.glob('*.txt')}
+        dat = self.root / 'build/dist/geoip.dat'
+        # Exercise the verifier independently of the external Go compiler.
+        with patch('verify_dat.decode', return_value=actual):
+            verify(dat, text)
+            manifest_data = manifest.read_bytes()
+            manifest.unlink()
+            with self.assertRaises(FileNotFoundError):
+                verify(dat, text)
+            manifest.write_bytes(manifest_data)
+            for key in ('discord', 'custom', 'ban-ru'):
+                actual[key] = normalize(actual[key] + [ip_network('104.28.0.0/14')])
+                (text / f'{key}.txt').write_text('\n'.join(map(str, actual[key])) + '\n')
+            with self.assertRaisesRegex(ValueError, 'Discord exceeds official Cloudflare'):
+                verify(dat, text)
 
     def test_every_missing_or_empty_input(self):
         for name in sorted(EXPECTED_CATEGORIES):

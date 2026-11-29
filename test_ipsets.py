@@ -34,6 +34,7 @@ class TestSets(unittest.TestCase):
         source.update({"antifilter":[N("192.0.2.1/32")], "blocked":[N("192.0.2.2/32")], "cdn":[N("192.0.2.3/32"), N("198.51.100.0/24")], "whitelist":[N("192.0.2.0/24")], "discord4":[N("192.0.2.4/32")], "discord6":[N("2001:db8::1/128")], "telegram":[N("192.0.2.5/32")], "cloudflare4":[N("192.0.2.6/32"),N("192.0.2.8/32"),N("192.0.2.1/32")], "cloudflare6":[N("2001:db8::2/128"),N("2001:db8::1/128")], "meta":[N("192.0.2.11/32"),N("2001:db8::3/128")], "roblox4":[N("192.0.2.12/32")]})
         local = {"direct":[N("192.0.2.0/24")], "list-del":[N("192.0.2.7/32")], "custom":[N("192.0.2.8/32")], "threema":[N("192.0.2.9/32")], "roblox":[N("192.0.2.10/32")], "private":[N("10.0.0.0/8")]}
         source["openai_voice"] = [N("192.0.2.13/32")]
+        source["cloudflare_asn"] = source["cloudflare4"] + source["cloudflare6"] + [N("104.28.0.0/14"), N("2001:db8:ffff::/48"), N("10.0.0.0/8")]
         return source, local
 
     def test_assembly(self):
@@ -52,7 +53,7 @@ class TestSets(unittest.TestCase):
         self.assertFalse(op_difference(source["roblox4"],out["roblox"]))
         self.assertFalse(op_difference(local["roblox"],out["roblox"]))
         self.assertFalse(op_difference(source["meta"],out["meta"]))
-        self.assertEqual(out["cloudflare"], normalize(source["cloudflare4"] + source["cloudflare6"]))
+        self.assertEqual(out["cloudflare"], op_difference(normalize(source["cloudflare4"] + source["cloudflare6"] + source["cloudflare_asn"]), local["private"]))
         # Official-only networks must not enter the aggregate or be excluded from direct.
         exclusive = [N("192.0.2.6/32"), N("2001:db8::2/128")]
         for key in ("custom", "ban-ru"):
@@ -136,17 +137,19 @@ class TestSets(unittest.TestCase):
         source.update({"antifilter": [N("192.0.2.1/32")], "blocked": [N("192.0.2.2/32")], "cdn": [N("192.0.2.3/32"), N("198.51.100.0/24")], "whitelist": [N("192.0.2.0/24")], "discord4": [broad, N("66.22.192.0/18")], "discord6": [N("2606:4700::/32")], "telegram": [N("192.0.2.5/32")], "cloudflare4": official, "cloudflare6": [N("2606:4700::/32"), N("2400:cb00::/32")], "meta": [N("192.0.2.11/32"), N("2001:db8::3/128")], "roblox4": [N("192.0.2.12/32")]})
         local = {"direct": [N("192.0.2.0/24")], "list-del": [N("192.0.2.7/32")], "custom": [broad, N("198.154.182.0/24")], "threema": [N("192.0.2.9/32")], "roblox": [N("192.0.2.10/32")], "private": [N("10.0.0.0/8")]}
         source["openai_voice"] = [N("192.0.2.13/32")]
+        source["cloudflare_asn"] = source["cloudflare4"] + source["cloudflare6"] + [N("104.28.0.0/14"), N("2001:db8:ffff::/48"), N("10.0.0.0/8")]
         out = assemble(source, local)
         for key in ("discord", "custom", "ban-ru"):
             self.assertFalse(op_intersection([excess], out[key]), key)
             self.assertFalse(op_difference(official[:2], out[key]), key)
             self.assertFalse(op_difference([N("66.22.192.0/18"), N("2606:4700::/32")], out[key]), key)
             self.assertFalse(op_intersection([official[2], N("2400:cb00::/32")], out[key]), key)
-        self.assertEqual(out["cloudflare"], normalize(official + source["cloudflare6"]))
+        self.assertEqual(out["cloudflare"], op_difference(normalize(official + source["cloudflare6"] + source["cloudflare_asn"]), local["private"]))
+        self.assertFalse(op_difference([excess], out["cloudflare"]))
         self.assertFalse(op_difference([N("198.154.182.0/24")], out["custom"]))
         bad = dict(out, discord=normalize(out["discord"] + [excess]))
         with self.assertRaisesRegex(ValueError, "Discord exceeds"):
-            validate_categories(bad)
+            validate_categories(bad, official_cloudflare=official + source["cloudflare6"])
         # An independently sourced blocked IP is not a Cloudflare attribution.
         independent = N("104.28.0.1/32")
         source["blocked"].append(independent)
@@ -158,6 +161,29 @@ class TestSets(unittest.TestCase):
         out = assemble(source, local)
         for key in ("discord", "custom"):
             self.assertFalse(op_intersection([official[1]], out[key]))
+
+    def test_expanded_cloudflare_is_opt_in(self):
+        source, local = self.sample_inputs()
+        source["cloudflare_asn"] = source["cloudflare4"] + source["cloudflare6"]
+        before = assemble(source, local)
+        added = [N("104.28.0.0/14"), N("2001:db8:ffff::/48"), N("192.0.2.20/32")]
+        source["cloudflare_asn"] += added + local["private"]
+        audit = {}
+        after = assemble(source, local, audit=audit)
+        for key in EXPECTED_CATEGORIES - {"cloudflare"}:
+            self.assertEqual(before[key], after[key], key)
+        self.assertFalse(op_difference(added, after["cloudflare"]))
+        self.assertFalse(op_intersection(local["private"], after["cloudflare"]))
+        self.assertEqual(audit["cloudflare_coverage"]["added_by_asn"]["ipv4_addresses"], 262145)
+        self.assertEqual(audit["cloudflare_coverage"]["added_by_asn"]["ipv6_cidr"], 1)
+        self.assertFalse(op_difference([N("192.0.2.20/32")], after["direct"]))
+        source["cloudflare_asn"] = [N("104.28.0.0/14")]
+        with self.assertRaisesRegex(ValueError, "Expanded Cloudflare feed"):
+            assemble(source, local)
+        source["cloudflare_asn"] = added
+        source["cloudflare4"] = source["cloudflare6"]
+        with self.assertRaisesRegex(ValueError, "Invalid address family"):
+            assemble(source, local)
 
     def test_openai_json(self):
         with tempfile.TemporaryDirectory() as d:

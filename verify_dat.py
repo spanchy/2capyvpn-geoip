@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Check V2Ray GeoIPList protobuf against the canonical text sets."""
 import ipaddress
+import json
 import sys
 from pathlib import Path
 from ipset_ops import normalize, read_nets
@@ -55,7 +56,14 @@ def verify(dat, text):
     expected = {p.stem: normalize(read_nets(p)) for p in text.glob("*.txt")}
     if not expected or actual != expected:
         raise ValueError("DAT / text categories differ: " + str(sorted(k for k in actual.keys() | expected.keys() if actual.get(k) != expected.get(k))))
-    validate_categories(actual)
+    # The published manifest retains the official reference separately from
+    # the expanded Cloudflare category so the legacy Discord check survives.
+    manifest = json.loads((text.parent / "manifest.json").read_text(encoding="utf-8"))
+    official = [ipaddress.ip_network(cidr, strict=True)
+                for cidr in manifest["cloudflare_coverage"]["official_cidrs"]]
+    if any(n.prefixlen == 0 for n in official):
+        raise ValueError("Default route in official Cloudflare reference")
+    validate_categories(actual, official_cloudflare=official)
     print(f"Verified {len(expected)} categories and routing invariants")
 
 if __name__ == "__main__":

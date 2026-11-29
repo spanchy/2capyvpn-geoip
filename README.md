@@ -26,7 +26,7 @@
 - **VK Company и Яндекс** — дополнительные локальные диапазоны для прямой маршрутизации с учётом исключений.
 - **Discord, Telegram, Threema, Meta и Roblox** — отдельные категории, одновременно включённые в `custom` и `ban-ru`.
 - **OpenAI** — официальные IP-адреса голосовых серверов ChatGPT, включённые в `custom` и `ban-ru`.
-- **Cloudflare** — отдельная категория официальных IPv4- и IPv6-диапазонов.
+- **Cloudflare** — отдельная категория официальных IPv4/IPv6-сетей и расширенных диапазонов из Loyalsoldier/geoip.
 - **CDN и whitelist** — списки из RussiaFancyLists. Из CDN исключаются сети RU/BY/KZ и `changes/direct.txt`.
 - Нормализация IPv4/IPv6, удаление дубликатов, объединение перекрывающихся CIDR и проверка конфликтов маршрутизации.
 
@@ -63,7 +63,7 @@
 | `geoip:meta` | Общая инфраструктура Meta: WhatsApp, Facebook, Instagram и другие сервисы | `proxy` |
 | `geoip:roblox` | Локальные и внешние диапазоны Roblox | `proxy` |
 | `geoip:openai` | Официальные сети ChatGPT Voice | `proxy` |
-| `geoip:cloudflare` | Официальные сети Cloudflare | по необходимости |
+| `geoip:cloudflare` | Официальные сети и расширенная ASN-инфраструктура Cloudflare | по необходимости |
 
 <details>
 <summary><b>📄 Прямые ссылки на текстовые списки сервисов</b></summary>
@@ -88,6 +88,7 @@
 flowchart TD
     M[Ручной custom.txt] --> C[geoip:custom]
     CF[Официальные сети Cloudflare] --> F[geoip:cloudflare]
+    LS[Loyalsoldier Cloudflare ASN] --> F
     D[geoip:discord] --> C
     T[geoip:telegram] --> C
     TH[geoip:threema] --> C
@@ -102,7 +103,7 @@ flowchart TD
 - **`custom`** — объединение ручного списка, Discord, Telegram, Threema, Meta, Roblox и OpenAI (ChatGPT Voice) за вычетом `private`.
 - **`ban-ru`** — объединение AntiFilter, Russia Blocked IPs и `custom` за вычетом `private`.
 - **`cdn`** — самостоятельная категория за вычетом всех сетей RU/BY/KZ из GeoLite2, DB-IP, IPinfo, `changes/direct.txt` и `private`.
-- **`cloudflare`** — самостоятельная категория. Ручные диапазоны Cloudflare и сети из списка Discord сохранены. Диапазон `104.16.0.0/12` ограничивается официальными сетями Cloudflare при сборке.
+- **`cloudflare`** — официальные сети и расширенный список Loyalsoldier за вычетом `private`. Не добавляется целиком в `custom` и `ban-ru`. Для ручного списка и Discord диапазон `104.16.0.0/12` по-прежнему ограничивается официальными CDN-сетями Cloudflare.
 - **`direct`** — объединение страновых баз RU/BY/KZ и `changes/direct.txt` за вычетом `ban-ru`, `private` и `changes/list-del.txt`. Локальные сети больше не исключаются из `direct` из-за CDN.
 - **`whitelist`** — исходный белый список за вычетом `ban-ru`, `cdn` и `private`.
 
@@ -173,7 +174,7 @@ flowchart TD
 }
 ```
 
-Можно оставить только необходимые категории или назначить им разные исходящие подключения отдельными правилами. Для проксирования всех официальных сетей Cloudflare добавьте `geoip:cloudflare` отдельным правилом перед `direct` и `whitelist`.
+Можно оставить только необходимые категории или назначить им разные исходящие подключения отдельными правилами. Для проксирования расширенного списка Cloudflare добавьте `geoip:cloudflare` отдельным правилом перед `direct` и `whitelist`.
 
 Для AI-сервисов рекомендуется использовать доменные правила из совместимого `geosite.dat`, например `geosite:openai`, `geosite:anthropic`, `geosite:google-deepmind` или `geosite:category-ai-!cn`. Категория `geoip:openai` дополняет их IP-адресами голосового режима ChatGPT (UDP 3478, TCP 443), но не покрывает весь веб-интерфейс и API.
 
@@ -204,7 +205,8 @@ flowchart TD
 | [Noktomezo/RussiaFancyLists](https://github.com/Noktomezo/RussiaFancyLists) | `cdn.lst` и `cidr.lst` для CDN и whitelist |
 | [itdoginfo/allow-domains](https://github.com/itdoginfo/allow-domains) | Discord IPv4/IPv6 и Roblox IPv4 |
 | [Telegram](https://core.telegram.org/resources/cidr.txt) | Официальные сети Telegram |
-| [Cloudflare IPv4](https://www.cloudflare.com/ips-v4/) / [IPv6](https://www.cloudflare.com/ips-v6/) | Отдельная категория Cloudflare и проверка ручных диапазонов Discord |
+| [Cloudflare IPv4](https://www.cloudflare.com/ips-v4/) / [IPv6](https://www.cloudflare.com/ips-v6/) | Официальные CDN-сети и коррекция ручных диапазонов/Discord |
+| [Loyalsoldier/geoip — cloudflare.txt](https://raw.githubusercontent.com/Loyalsoldier/geoip/release/text/cloudflare.txt) | Расширенная инфраструктура Cloudflare по ASN, включая AS13335 |
 | [OpenAI — chatgpt-voice.json](https://openai.com/chatgpt-voice.json) | Официальные сети голосовых серверов ChatGPT |
 | [Loyalsoldier/geoip — facebook.txt](https://raw.githubusercontent.com/Loyalsoldier/geoip/release/text/facebook.txt) | IPv4/IPv6 инфраструктуры Meta |
 | [changes/](changes/) | Ручные диапазоны, исключения, Threema, Roblox и private |
@@ -232,7 +234,7 @@ python3 compile_geoip.py
 
 Результат: `build/dist/geoip.dat`. Текстовые категории — `build/text/`, манифест — `build/manifest.json`. Для повторной обработки уже загруженных источников предусмотрен `python3 prepare.py --offline`.
 
-Сборка проверяет корректность и непустоту списков, запрещает маршруты `/0`, нормализует сети, проверяет включение сервисов в `custom` и `ban-ru`, наличие IPv4/IPv6 в Meta и отсутствие пересечения `ban-ru` и `cdn` с `direct`, `whitelist` и `private`. Дополнительно проверяется отсутствие пересечений CDN с исходными сетями RU/BY/KZ и `changes/direct.txt`. Самостоятельная категория `cloudflare` может пересекаться с другими списками. Готовый DAT сверяется с текстовыми списками. В манифесте сохраняются SHA-256 и статистика, включая `cdn_filter` (исключённые из CDN сети и восстановленные в `direct`); хеши используются для контроля содержимого, а не как подтверждение подлинности источника.
+Сборка проверяет корректность и непустоту списков, запрещает маршруты `/0`, нормализует сети, проверяет включение сервисов в `custom` и `ban-ru`, наличие IPv4/IPv6 в Meta и Cloudflare и отсутствие пересечения `ban-ru` и `cdn` с `direct`, `whitelist` и `private`. Дополнительно проверяется отсутствие пересечений CDN с исходными сетями RU/BY/KZ и `changes/direct.txt`. Самостоятельная категория `cloudflare` может пересекаться с другими списками. Готовый DAT сверяется с текстовыми списками и официальными CIDR Cloudflare из `manifest.json` (манифест должен находиться рядом с каталогом `text/`). В манифесте сохраняются SHA-256 и статистика, включая `cdn_filter` (исключённые из CDN сети и восстановленные в `direct`) и `cloudflare_coverage` (официальные и дополнительные сети); хеши используются для контроля содержимого, а не как подтверждение подлинности источника.
 
 Перед переходом на новую сборку рекомендуется запустить workflow в `test`, проверить манифест и изменение покрытия, затем объединить изменения с `master`. Ветка `release` должна существовать и разрешать запись GitHub Actions. Сгенерированные файлы больше не коммитятся в `master`. Старые ручные диапазоны MEGA и Sephora сохранены и требуют дополнительной проверки принадлежности. При сопровождении учитывайте лицензии внешних источников и контролируйте неожиданные изменения покрытия.
 

@@ -63,7 +63,7 @@ EXPECTED_CATEGORIES = frozenset((*SERVICE_CATEGORIES, "ban-ru", "cdn", "custom",
 def union(*groups):
     return normalize([n for group in groups for n in group])
 
-def validate_categories(categories, direct_raw=None):
+def validate_categories(categories, direct_raw=None, *, official_cloudflare=None):
     if set(categories) != EXPECTED_CATEGORIES:
         raise ValueError(f"Unexpected categories: {set(categories) ^ EXPECTED_CATEGORIES}")
     for key, nets in categories.items():
@@ -78,9 +78,15 @@ def validate_categories(categories, direct_raw=None):
             raise ValueError(f"{key} must contain IPv4 and IPv6")
     if op_intersection(categories["cloudflare"], private):
         raise ValueError("Cloudflare overlaps private")
-    excess = op_difference(CLOUDFLARE_LEGACY_SCOPE, categories["cloudflare"])
-    if op_intersection(categories["discord"], excess):
-        raise ValueError("Discord exceeds official Cloudflare coverage in legacy /12")
+    # Expanded ASN coverage is not evidence that a range serves Discord.
+    if official_cloudflare is not None:
+        if {n.version for n in official_cloudflare} != {4, 6}:
+            raise ValueError("Official Cloudflare must contain IPv4 and IPv6")
+        if op_difference(official_cloudflare, categories["cloudflare"]):
+            raise ValueError("Missing official Cloudflare coverage")
+        excess = op_difference(CLOUDFLARE_LEGACY_SCOPE, official_cloudflare)
+        if op_intersection(categories["discord"], excess):
+            raise ValueError("Discord exceeds official Cloudflare coverage in legacy /12")
     for key in SERVICE_CATEGORIES:
         if op_difference(categories[key], custom):
             raise ValueError(f"Missing {key} in custom")
@@ -103,8 +109,13 @@ def assemble(source, local, *, audit=None):
     private = union(local["private"])
     # Cloudflare is opt-in. The official feed validates the known overbroad
     # legacy /12 without injecting unrelated official ranges into aggregates.
-    cloudflare = op_difference(union(source["cloudflare4"], source["cloudflare6"]), private)
-    excess = op_difference(CLOUDFLARE_LEGACY_SCOPE, cloudflare)
+    if {n.version for n in source["cloudflare4"]} != {4} or {n.version for n in source["cloudflare6"]} != {6}:
+        raise ValueError("Invalid address family in official Cloudflare feed")
+    if {n.version for n in source["cloudflare_asn"]} != {4, 6}:
+        raise ValueError("Expanded Cloudflare feed must contain IPv4 and IPv6")
+    official_cloudflare = op_difference(union(source["cloudflare4"], source["cloudflare6"]), private)
+    cloudflare = op_difference(union(official_cloudflare, source["cloudflare_asn"]), private)
+    excess = op_difference(CLOUDFLARE_LEGACY_SCOPE, official_cloudflare)
     manual_custom = op_difference(local["custom"], excess)
     # Community Discord coverage includes shared GCP / Cloudflare ranges.
     raw_services = {
@@ -130,6 +141,13 @@ def assemble(source, local, *, audit=None):
     proxy = union(ban, cdn)
     direct = op_difference(direct_raw, union(proxy, private, local["list-del"]))
     if audit is not None:
+        audit["cloudflare_coverage"] = {
+            "official": coverage_stats(official_cloudflare),
+            "official_cidrs": [str(n) for n in official_cloudflare],
+            "asn_source": coverage_stats(union(source["cloudflare_asn"])),
+            "added_by_asn": coverage_stats(op_difference(cloudflare, official_cloudflare)),
+            "combined": coverage_stats(cloudflare),
+        }
         removed = op_intersection(cdn_public, direct_raw)
         audit["cdn_filter"] = {
             "before_local_filter": coverage_stats(cdn_public),
@@ -144,7 +162,7 @@ def assemble(source, local, *, audit=None):
     whitelist = op_difference(source["whitelist"], union(proxy, private))
     categories = {"ban-ru": ban, "cdn": cdn, "custom": custom, "direct": direct,
                   "private": private, "whitelist": whitelist, "cloudflare": cloudflare, **services}
-    validate_categories(categories, direct_raw=direct_raw)
+    validate_categories(categories, direct_raw=direct_raw, official_cloudflare=official_cloudflare)
     return categories
 
 def main():
@@ -166,6 +184,7 @@ def main():
     audit = {}
     categories = assemble(source, {k: read_nets(v) for k,v in local.items()}, audit=audit)
     print("CDN filter:", json.dumps(audit["cdn_filter"], sort_keys=True))
+    print("Cloudflare coverage:", json.dumps({k: v for k, v in audit["cloudflare_coverage"].items() if k != "official_cidrs"}, sort_keys=True))
     for path in output.glob("*.txt"):
         if path.stem not in EXPECTED_CATEGORIES:
             path.unlink()
