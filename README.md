@@ -1,28 +1,234 @@
-# 2CapyVPN GeoIP — proposed refactor
+<div align="center">
 
-Produces one `geoip.dat` with `direct`, `whitelist`, `private`, `ban-ru`, `cdn`, `roblox`, `custom`, `discord`, `telegram`, `threema`, `meta`.
+# 🌎 2CapyVPN GeoIP File
 
-`custom` = manual changes/custom.txt + official Cloudflare IPv4/IPv6 + Discord + Telegram + Threema + Meta + Roblox, excluding private ranges. `ban-ru` retains the broad aggregate policy; `direct` and `whitelist` exclude proxy sets. All five service categories are subsets of both `custom` and `ban-ru`; `private` preserves the old release category. Discord community feed is **broad shared infrastructure**, not an exclusive inventory; use domain routing when possible. Threema is a maintained local list, not exhaustive. Legacy Sephora and MEGA overrides are retained pending ownership review. No raw ru/by/kz output categories.
+**Актуализируемая база IP-адресов России, Беларуси и Казахстана,\
+заблокированных в РФ ресурсов и популярных зарубежных сервисов.**
 
-Meta is sourced from [Loyalsoldier facebook CIDRs](https://raw.githubusercontent.com/Loyalsoldier/geoip/release/text/facebook.txt) (AS32934, AS63293, AS54115, AS34825, AS149642; IPv4 and IPv6). It covers shared Meta infrastructure, including WhatsApp, but is not a guarantee of complete app or peer-to-peer coverage. No separate `whatsapp` category. Roblox combines the existing local `changes/roblox.txt` with [itdoginfo Roblox IPv4](https://raw.githubusercontent.com/itdoginfo/allow-domains/main/Subnets/IPv4/roblox.lst). No IPv6 Roblox feed is configured; coverage is not exhaustive. Both feeds are downloaded once per build. Publication fails if Meta lacks either address family or the set invariants fail.
+[![Build geoip](https://github.com/spanchy/2capyvpn-geoip/actions/workflows/build.yml/badge.svg)](https://github.com/spanchy/2capyvpn-geoip/actions/workflows/build.yml)
+[![GitHub Release](https://img.shields.io/github/v/release/spanchy/2capyvpn-geoip?label=Release)](https://github.com/spanchy/2capyvpn-geoip/releases/latest)
+![GeoIP](https://img.shields.io/badge/GeoIP-11%20categories-2563eb)
+![IP](https://img.shields.io/badge/IP-IPv4%20%2F%20IPv6-0891b2)
 
-## Build
+[Скачать geoip.dat](https://github.com/spanchy/2capyvpn-geoip/releases/latest/download/geoip.dat) · [Категории](#-категории-geoip) · [Использование](#-использование-с-xrayv2ray) · [Источники](#-источники-данных)
 
-```sh
+</div>
+
+---
+
+## 📌 О проекте
+
+**2CapyVPN GeoIP** генерирует базу данных в формате `geoip.dat`, предназначенную для использования в **Xray-core** и **V2Ray-core**.
+
+Проект объединяет несколько географических баз, списки заблокированных IP-адресов в РФ, диапазоны CDN и отдельные категории популярных сервисов. Все категории содержатся в одном файле `geoip.dat` и могут использоваться независимо друг от друга.
+
+- **Россия, Беларусь и Казахстан** — объединение данных GeoLite2, DB-IP и IPinfo в категории `direct`.
+- **VK Company и Яндекс** — дополнительные локальные диапазоны для прямой маршрутизации с учётом исключений.
+- **Discord, Telegram, Threema, Meta и Roblox** — отдельные категории, одновременно включённые в `custom` и `ban-ru`.
+- **Cloudflare** — официальные IPv4- и IPv6-диапазоны в составе `custom`.
+- **CDN и whitelist** — отдельные списки из RussiaFancyLists.
+- Нормализация IPv4/IPv6, удаление дубликатов, объединение перекрывающихся CIDR и проверка конфликтов маршрутизации.
+
+## 📥 Статические ссылки на актуальную версию
+
+| Файл | GitHub Releases | jsDelivr CDN |
+| :--- | :---: | :---: |
+| `geoip.dat` | [Скачать](https://github.com/spanchy/2capyvpn-geoip/releases/latest/download/geoip.dat) | [Скачать](https://cdn.jsdelivr.net/gh/spanchy/2capyvpn-geoip@release/geoip.dat) |
+| `geoip.dat.sha256` | [SHA-256](https://github.com/spanchy/2capyvpn-geoip/releases/latest/download/geoip.dat.sha256) | [SHA-256](https://cdn.jsdelivr.net/gh/spanchy/2capyvpn-geoip@release/geoip.dat.sha256) |
+| `text.tar.gz` | [Текстовые списки](https://github.com/spanchy/2capyvpn-geoip/releases/latest/download/text.tar.gz) | [Архив](https://cdn.jsdelivr.net/gh/spanchy/2capyvpn-geoip@release/text.tar.gz) |
+| `manifest.json` | [Манифест сборки](https://github.com/spanchy/2capyvpn-geoip/releases/latest/download/manifest.json) | [Манифест](https://cdn.jsdelivr.net/gh/spanchy/2capyvpn-geoip@release/manifest.json) |
+| `compiler-version.txt` | [Версия компилятора](https://github.com/spanchy/2capyvpn-geoip/releases/latest/download/compiler-version.txt) | [Версия](https://cdn.jsdelivr.net/gh/spanchy/2capyvpn-geoip@release/compiler-version.txt) |
+
+Текстовые CIDR каждой категории также публикуются в каталоге [`release/text`](https://github.com/spanchy/2capyvpn-geoip/tree/release/text) ветки `release`.
+
+> [!NOTE]
+> Новые категории и дополнительные файлы релиза появятся по этим ссылкам после первой успешной публикации обновлённой сборки. CDN может некоторое время отдавать предыдущую версию.
+
+## 🗂 Категории GeoIP
+
+В сборке предусмотрено **11 категорий**. Направления `direct` и `proxy` в таблице — рекомендуемые назначения правил, а не встроенная политика самого файла.
+
+| Категория | Содержимое | Маршрутизация |
+| :--- | :--- | :---: |
+| `geoip:private` | Локальные и специальные сети | `direct` |
+| `geoip:direct` | Россия, Беларусь, Казахстан, дополнительные локальные сети за вычетом исключений | `direct` |
+| `geoip:whitelist` | Белый список за вычетом проксируемых и специальных сетей | `direct` |
+| `geoip:ban-ru` | AntiFilter, Russia Blocked IPs и весь `custom` | `proxy` |
+| `geoip:cdn` | CDN из RussiaFancyLists | `proxy` |
+| `geoip:custom` | Ручной список, Cloudflare и все пять сервисных категорий | `proxy` |
+| `geoip:discord` | Голосовая и связанная инфраструктура Discord | `proxy` |
+| `geoip:telegram` | Официальные CIDR Telegram | `proxy` |
+| `geoip:threema` | Локальный список сетей Threema | `proxy` |
+| `geoip:meta` | Общая инфраструктура Meta: WhatsApp, Facebook, Instagram и другие сервисы | `proxy` |
+| `geoip:roblox` | Локальные и внешние диапазоны Roblox | `proxy` |
+
+> [!IMPORTANT]
+> Отдельные категории `geoip:ru`, `geoip:by`, `geoip:kz` и `geoip:whatsapp` не выпускаются. Для первых трёх используется `geoip:direct`, для инфраструктуры WhatsApp — `geoip:meta`.
+
+<details>
+<summary><b>📄 Прямые ссылки на текстовые списки сервисов</b></summary>
+
+| Список | GitHub | CDN |
+| :--- | :--- | :--- |
+| Discord | [discord.txt](https://raw.githubusercontent.com/spanchy/2capyvpn-geoip/release/text/discord.txt) | [CDN](https://cdn.jsdelivr.net/gh/spanchy/2capyvpn-geoip@release/text/discord.txt) |
+| Telegram | [telegram.txt](https://raw.githubusercontent.com/spanchy/2capyvpn-geoip/release/text/telegram.txt) | [CDN](https://cdn.jsdelivr.net/gh/spanchy/2capyvpn-geoip@release/text/telegram.txt) |
+| Threema | [threema.txt](https://raw.githubusercontent.com/spanchy/2capyvpn-geoip/release/text/threema.txt) | [CDN](https://cdn.jsdelivr.net/gh/spanchy/2capyvpn-geoip@release/text/threema.txt) |
+| Meta | [meta.txt](https://raw.githubusercontent.com/spanchy/2capyvpn-geoip/release/text/meta.txt) | [CDN](https://cdn.jsdelivr.net/gh/spanchy/2capyvpn-geoip@release/text/meta.txt) |
+| Roblox | [roblox.txt](https://raw.githubusercontent.com/spanchy/2capyvpn-geoip/release/text/roblox.txt) | [CDN](https://cdn.jsdelivr.net/gh/spanchy/2capyvpn-geoip@release/text/roblox.txt) |
+| Custom | [custom.txt](https://raw.githubusercontent.com/spanchy/2capyvpn-geoip/release/text/custom.txt) | [CDN](https://cdn.jsdelivr.net/gh/spanchy/2capyvpn-geoip@release/text/custom.txt) |
+| Ban-RU | [ban-ru.txt](https://raw.githubusercontent.com/spanchy/2capyvpn-geoip/release/text/ban-ru.txt) | [CDN](https://cdn.jsdelivr.net/gh/spanchy/2capyvpn-geoip@release/text/ban-ru.txt) |
+
+</details>
+
+## 🧩 Логика формирования списков
+
+```mermaid
+flowchart TD
+    M[Ручной custom.txt] --> C[geoip:custom]
+    CF[Cloudflare] --> C
+    D[geoip:discord] --> C
+    T[geoip:telegram] --> C
+    TH[geoip:threema] --> C
+    ME[geoip:meta] --> C
+    R[geoip:roblox] --> C
+    C --> B[geoip:ban-ru]
+    A[AntiFilter] --> B
+    RB[Russia Blocked IPs] --> B
+```
+
+- **`custom`** — объединение ручного списка, Cloudflare, Discord, Telegram, Threema, Meta и Roblox за вычетом `private`.
+- **`ban-ru`** — объединение AntiFilter, Russia Blocked IPs и `custom` за вычетом `private`.
+- **`cdn`** — самостоятельная категория, не включаемая принудительно в `custom` или `ban-ru`.
+- **`direct`** — объединение страновых баз RU/BY/KZ и `changes/direct.txt` за вычетом `ban-ru`, `cdn`, `private` и `changes/list-del.txt`.
+- **`whitelist`** — исходный белый список за вычетом `ban-ru`, `cdn` и `private`.
+
+Все пять сервисных категорий являются подмножествами `custom` и `ban-ru`. Это намеренное дублирование между категориями, позволяющее выбирать как отдельные сервисы, так и общий список. Внутри каждой категории сети нормализуются без расширения их покрытия.
+
+> [!WARNING]
+> `ban-ru` и `custom` включают не только фактически заблокированные адреса, но и общую инфраструктуру сервисов и CDN. Discord может охватывать общие сети Google Cloud и Cloudflare; Meta — общие сети нескольких продуктов компании. Списки Threema и Roblox не гарантируют полного покрытия. IP-маршрутизация не заменяет доменные правила и не гарантирует работу всех P2P-соединений.
+
+## 🛠 Использование с Xray/V2Ray
+
+Поместите `geoip.dat` в каталог ресурсов вашего клиента или ядра. Добавьте нужные правила в секцию `routing`. Значения `outboundTag` должны соответствовать тегам существующих исходящих подключений.
+
+### Вариант 1 — общая маршрутизация
+
+Проксирует блок-листы, все сервисы из `custom` и CDN. Локальные сети, `direct` и `whitelist` направляются напрямую.
+
+```json
+{
+  "routing": {
+    "domainStrategy": "IPIfNonMatch",
+    "rules": [
+      {
+        "type": "field",
+        "ip": ["geoip:private"],
+        "outboundTag": "direct"
+      },
+      {
+        "type": "field",
+        "ip": ["geoip:ban-ru", "geoip:cdn"],
+        "outboundTag": "proxy"
+      },
+      {
+        "type": "field",
+        "ip": ["geoip:direct", "geoip:whitelist"],
+        "outboundTag": "direct"
+      }
+    ]
+  }
+}
+```
+
+### Вариант 2 — только общий пользовательский список
+
+```json
+{
+  "type": "field",
+  "ip": ["geoip:custom"],
+  "outboundTag": "proxy"
+}
+```
+
+### Вариант 3 — отдельные сервисы
+
+```json
+{
+  "type": "field",
+  "ip": [
+    "geoip:discord",
+    "geoip:telegram",
+    "geoip:threema",
+    "geoip:meta",
+    "geoip:roblox"
+  ],
+  "outboundTag": "proxy"
+}
+```
+
+Можно оставить только необходимые категории или назначить им разные исходящие подключения отдельными правилами.
+
+> [!TIP]
+> Правила проверяются по порядку. Размещайте исключения и специфичные правила раньше общих. Если `geoip:ban-ru` уже направляется в `proxy`, перечислять `custom` и пять сервисных категорий с тем же тегом не требуется. Для трафика, не совпавшего ни с одним правилом, настройте поведение по умолчанию в своей конфигурации. Для мессенджеров дополнительно полезны соответствующие доменные правила из совместимого `geosite.dat` и поддержка UDP.
+
+## 📅 Обновления
+
+Сборка запускается через GitHub Actions:
+
+- ежедневно в **03:10 UTC**;
+- при изменениях в ветках `master` и `test` (кроме изменений только README и `release/**`);
+- при pull request в `master`;
+- вручную через **Actions → Build geoip → Run workflow**.
+
+Публикация выполняется только из `master`, не из pull request, после успешного тестирования, компиляции и проверки базы. Результаты размещаются в GitHub Releases и ветке `release`, без принудительной перезаписи истории. Для обновления CDN выполняется попытка очистки кеша jsDelivr.
+
+## 🔗 Источники данных
+
+Полный перечень используемых URL находится в [`sources.json`](sources.json).
+
+| Источник | Назначение |
+| :--- | :--- |
+| [hydraponique/countrydb](https://github.com/hydraponique/countrydb) | GeoLite2 и DB-IP для RU/BY/KZ (IPv4) |
+| [Davoyan/ipinfo](https://github.com/Davoyan/ipinfo) | IPinfo для RU/BY/KZ |
+| [AntiFilter](https://antifilter.download/list/allyouneed.lst) | Основной блок-лист `allyouneed.lst` |
+| [eduard256/russia-blocked-ips](https://github.com/eduard256/russia-blocked-ips) | Дополнительный список `ip.txt` |
+| [Noktomezo/RussiaFancyLists](https://github.com/Noktomezo/RussiaFancyLists) | `cdn.lst` и `cidr.lst` для CDN и whitelist |
+| [itdoginfo/allow-domains](https://github.com/itdoginfo/allow-domains) | Discord IPv4/IPv6 и Roblox IPv4 |
+| [Telegram](https://core.telegram.org/resources/cidr.txt) | Официальные сети Telegram |
+| [Cloudflare IPv4](https://www.cloudflare.com/ips-v4/) / [IPv6](https://www.cloudflare.com/ips-v6/) | Официальные сети Cloudflare |
+| [Loyalsoldier/geoip — facebook.txt](https://raw.githubusercontent.com/Loyalsoldier/geoip/release/text/facebook.txt) | IPv4/IPv6 инфраструктуры Meta |
+| [changes/](changes/) | Ручные диапазоны, исключения, Threema, Roblox и private |
+| [v2fly/geoip](https://github.com/v2fly/geoip) | Компилятор формата `geoip.dat` |
+
+Для Meta используется готовая категория `facebook` от Loyalsoldier, переименованная в `meta`. Она включает общие сети Meta, а не исключительно WhatsApp. Для Roblox внешний список IPv4 дополняет локальный; отдельный внешний IPv6-источник не настроен. Threema поддерживается локально. Поддержка IPv6 в формате базы не означает наличие IPv6-данных во всех источниках.
+
+## ⚙️ Сборка и проверка
+
+<details>
+<summary><b>Инструкция для локальной сборки и сопровождения</b></summary>
+
+Требуются Python 3, `curl`, Go 1.26.10, доступ к сети и наличие каталога `$(go env GOPATH)/bin` в `PATH`.
+
+```bash
 python3 -m unittest -v test_ipsets
 python3 prepare.py
-# Requires Go 1.26.10, network, and GOPATH/bin on PATH
- go install github.com/v2fly/geoip@v0.0.0-20261108002638-dcb3001639b4
- geoip -c config.json
+
+go install github.com/v2fly/geoip@v0.0.0-20261108002638-dcb3001639b4
+export PATH="$(go env GOPATH)/bin:$PATH"
+geoip -c config.json
 python3 verify_dat.py build/dist/geoip.dat build/text
 ```
 
-GitHub Actions runs daily and on master/test changes. Only master publishes. Existing `release` branch must exist and allow bot pushes; it is updated without force push. Master generated files are no longer committed. Download: https://github.com/spanchy/2capyvpn-geoip/releases/latest/download/geoip.dat ; CDN https://cdn.jsdelivr.net/gh/spanchy/2capyvpn-geoip@release/geoip.dat .
+Результат: `build/dist/geoip.dat`. Текстовые категории — `build/text/`, манифест — `build/manifest.json`. Для повторной обработки уже загруженных источников предусмотрен `python3 prepare.py --offline`.
 
-## Routing example
+Сборка проверяет корректность и непустоту списков, запрещает маршруты `/0`, нормализует сети, проверяет включение сервисов в `custom` и `ban-ru`, наличие IPv4/IPv6 в Meta и отсутствие пересечения проксируемых категорий с `direct`, `whitelist` и `private`. Готовый DAT сверяется с текстовыми списками. В манифесте сохраняются SHA-256 и статистика; хеши используются для контроля содержимого, а не как подтверждение подлинности источника.
 
-Order matters: private first, proxy sets next, direct and whitelist last. Outbound tags must match your configuration. Set IP-based domain resolution as appropriate for the client and configure domain rules separately. `custom` is included in `ban-ru` by design; listing both is redundant if the outbound is identical.
+Перед переходом на новую сборку рекомендуется запустить workflow в `test`, проверить манифест и изменение покрытия, затем объединить изменения с `master`. Ветка `release` должна существовать и разрешать запись GitHub Actions. Сгенерированные файлы больше не коммитятся в `master`. Старые ручные диапазоны MEGA и Sephora сохранены и требуют дополнительной проверки принадлежности. При сопровождении учитывайте лицензии внешних источников и контролируйте неожиданные изменения покрытия.
 
-## Migration
+</details>
 
-Overlay these files on the repository in a test branch. Generated release/ files from master may be removed later; stable release branch URLs stay the same. Review source licensing and provenance. Run Actions on test and inspect manifest and coverage before merging. CI Go and live HTTP download were not executed in the offline audit environment. Source hashes are recorded for diagnosis, not authentication. Action major versions are not immutable SHA pins. Consider source history and coverage thresholds before automatic production deployment.
+---
+
+## 💙 Благодарности
+
+Спасибо [@hydraponique](https://github.com/hydraponique/) за [roscomvpn-geoip](https://github.com/hydraponique/roscomvpn-geoip) и countrydb, а также разработчикам V2Fly, Loyalsoldier, AntiFilter, RussiaFancyLists, itdoginfo и всех остальных источников данных.
