@@ -101,7 +101,7 @@ flowchart TD
 
 - **`custom`** — объединение ручного списка, Discord, Telegram, Threema, Meta, Roblox и OpenAI (ChatGPT Voice) за вычетом `private`.
 - **`ban-ru`** — объединение AntiFilter, Russia Blocked IPs и `custom` за вычетом `private`.
-- **`cdn` и `cloudflare`** — самостоятельные категории, не добавляемые целиком в `custom` или `ban-ru`. Ручные диапазоны Cloudflare и сети из списка Discord сохранены. Диапазон `104.16.0.0/12` ограничивается официальными сетями Cloudflare при сборке.
+- **`cdn` и `cloudflare`** — самостоятельные категории, не добавляемые целиком в `custom` или `ban-ru`.
 - **`direct`** — объединение страновых баз RU/BY/KZ и `changes/direct.txt` за вычетом `ban-ru`, `cdn`, `private` и `changes/list-del.txt`.
 - **`whitelist`** — исходный белый список за вычетом `ban-ru`, `cdn` и `private`.
 
@@ -207,7 +207,7 @@ flowchart TD
 | [changes/](changes/) | Ручные диапазоны, исключения, Threema, Roblox и private |
 | [v2fly/geoip](https://github.com/v2fly/geoip) | Компилятор формата `geoip.dat` |
 
-Для Meta используется готовая категория `facebook` от Loyalsoldier, переименованная в `meta`. Она включает общие сети Meta. Для Roblox внешний список IPv4 дополняет локальный. Threema поддерживается локально. Поддержка IPv6 в формате базы не означает наличие IPv6-данных во всех источниках.
+Для Meta используется готовая категория `meta` от Loyalsoldier. Она включает общие сети Meta. Для Roblox внешний список IPv4 дополняет локальный. Threema поддерживается локально. Поддержка IPv6 в формате базы не означает наличие IPv6-данных во всех источниках.
 
 ## ⚙️ Сборка и проверка
 
