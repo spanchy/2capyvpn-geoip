@@ -7,28 +7,28 @@
       "sha256": "85d44aa920a9e9d9ba78a3f706b06bf89ecb7d3fb3aabdd2a9d73c156343a53f"
     },
     "cdn": {
-      "cidr": 12016,
-      "ipv4_addresses": 199108598,
-      "ipv6_cidr": 545,
-      "sha256": "06a80111dc845eaef71aef92ecc4a8c7cda177ef5be94e56ebfa724f16f6bb0b"
+      "cidr": 14571,
+      "ipv4_addresses": 199062919,
+      "ipv6_cidr": 767,
+      "sha256": "12a1ad88772e082eb16b3e3d0bb8d9d2a87e9c1594f03fe44a0e702652f45374"
     },
     "cloudflare": {
-      "cidr": 22,
-      "ipv4_addresses": 1524736,
-      "ipv6_cidr": 7,
-      "sha256": "776168e1d4ef19c1dbd427fd45100dadad01865d2e54d92958c0f061a7f06626"
+      "cidr": 916,
+      "ipv4_addresses": 2039808,
+      "ipv6_cidr": 79,
+      "sha256": "0f7752672352e3f303fe1b30ab84132b49bea38d46d01d4fea1a996a0c3d13e4"
     },
     "custom": {
-      "cidr": 624,
-      "ipv4_addresses": 4493294,
+      "cidr": 629,
+      "ipv4_addresses": 4595694,
       "ipv6_cidr": 49,
-      "sha256": "6fafcc06c17c69a3803edc525741b30dacf135669a9d8a45c72497032f73b2aa"
+      "sha256": "0a8ff7819805c0d7cd2d1d962cf4a2b33cdb37971e9671413dfce86e8836b4dd"
     },
     "direct": {
-      "cidr": 30494,
-      "ipv4_addresses": 51909565,
-      "ipv6_cidr": 10301,
-      "sha256": "e075a3a62a0896ff84d7a4ac16c69b3d7d7ceb010f593669caeef0c47d51696a"
+      "cidr": 29191,
+      "ipv4_addresses": 51912675,
+      "ipv6_cidr": 9184,
+      "sha256": "3e0947c106270715486a17ba2d659a9b0eb091d563a5c3068bf6164eacef4bc5"
     },
     "discord": {
       "cidr": 10,
@@ -73,14 +73,109 @@
       "sha256": "aa5bbab3a1215e304779b3936d7902fcc3307fb97238b2723d0e9ce9375e5cbf"
     },
     "whitelist": {
-      "cidr": 31852,
-      "ipv4_addresses": 34165042,
+      "cidr": 31783,
+      "ipv4_addresses": 34165320,
       "ipv6_cidr": 0,
-      "sha256": "3ea7c36426ab3989e4665f8a8d8f24393c4f56a365046fafeed18f6e0dfba9d7"
+      "sha256": "34bf43f46a9a05a1854fc5a469dd783f3dca79e070766dab70b38a4c29684dc2"
     }
   },
+  "cdn_filter": {
+    "after_local_filter": {
+      "cidr": 14571,
+      "ipv4_addresses": 199062919,
+      "ipv6_cidr": 767
+    },
+    "before_local_filter": {
+      "cidr": 12016,
+      "ipv4_addresses": 199108598,
+      "ipv6_cidr": 545
+    },
+    "removed_by_country": {
+      "by": {
+        "cidr": 99,
+        "ipv4_addresses": 3027,
+        "ipv6_cidr": 7
+      },
+      "kz": {
+        "cidr": 247,
+        "ipv4_addresses": 16272,
+        "ipv6_cidr": 16
+      },
+      "ru": {
+        "cidr": 440,
+        "ipv4_addresses": 26747,
+        "ipv6_cidr": 16
+      }
+    },
+    "removed_local_total": {
+      "cidr": 749,
+      "ipv4_addresses": 45679,
+      "ipv6_cidr": 39
+    },
+    "removed_manual_direct": {
+      "cidr": 0,
+      "ipv4_addresses": 0,
+      "ipv6_cidr": 0
+    },
+    "restored_to_direct": {
+      "cidr": 51,
+      "ipv4_addresses": 3110,
+      "ipv6_cidr": 17
+    },
+    "still_in_ban_ru": {
+      "cidr": 698,
+      "ipv4_addresses": 42569,
+      "ipv6_cidr": 22
+    }
+  },
+  "cloudflare_coverage": {
+    "added_by_asn": {
+      "cidr": 894,
+      "ipv4_addresses": 515072,
+      "ipv6_cidr": 72
+    },
+    "asn_source": {
+      "cidr": 916,
+      "ipv4_addresses": 2039808,
+      "ipv6_cidr": 79
+    },
+    "combined": {
+      "cidr": 916,
+      "ipv4_addresses": 2039808,
+      "ipv6_cidr": 79
+    },
+    "official": {
+      "cidr": 22,
+      "ipv4_addresses": 1524736,
+      "ipv6_cidr": 7
+    },
+    "official_cidrs": [
+      "103.21.244.0/22",
+      "103.22.200.0/22",
+      "103.31.4.0/22",
+      "104.16.0.0/13",
+      "104.24.0.0/14",
+      "108.162.192.0/18",
+      "131.0.72.0/22",
+      "141.101.64.0/18",
+      "162.158.0.0/15",
+      "172.64.0.0/13",
+      "173.245.48.0/20",
+      "188.114.96.0/20",
+      "190.93.240.0/20",
+      "197.234.240.0/22",
+      "198.41.128.0/17",
+      "2400:cb00::/32",
+      "2405:8100::/32",
+      "2405:b500::/32",
+      "2606:4700::/32",
+      "2803:f800::/32",
+      "2a06:98c0::/29",
+      "2c0f:f248::/32"
+    ]
+  },
   "local": {
-    "custom": "704ede6c731bbaec0ec8b42ac643d3753073d8efbfe7171fa10d1c52b6a0f9a9",
+    "custom": "520ed604a47cf76cff26d8369e486c7aa17e46facae093598f611e9df78fbaad",
     "direct": "7a0844842dece38779a24d55b25972cbc498df60294927aad0cdd2460e048cd0",
     "list-del": "aba5c10465878f4a4470c408c918405c18ada03083352b3e23056964e5ecbb90",
     "private": "cb6f76f4842186364ae036f2d5f58451532e6bd266578d18b9b2533435126e71",
@@ -107,6 +202,10 @@
     "cloudflare6": {
       "sha256": "9e9d39e3e83bad00c4decafd53c63fa62029f3d95db68de937d2be28234ca0a9",
       "url": "https://www.cloudflare.com/ips-v6/"
+    },
+    "cloudflare_asn": {
+      "sha256": "b8790f874ab5749f6549b40be44e0ef1ba9cd796944e823d034dfe63f1380070",
+      "url": "https://raw.githubusercontent.com/Loyalsoldier/geoip/release/text/cloudflare.txt"
     },
     "dbip_by": {
       "sha256": "e652752faac648f7ac8d1541cd528395b05659b80b4fb27a1e27436d81094567",
