@@ -8,6 +8,7 @@
   "telegram": "https://core.telegram.org/resources/cidr.txt",
   "cloudflare4": "https://www.cloudflare.com/ips-v4/",
   "cloudflare6": "https://www.cloudflare.com/ips-v6/",
+  "cloudflare_asn": "https://raw.githubusercontent.com/Loyalsoldier/geoip/release/text/cloudflare.txt",
   "geolite_ru": "https://raw.githubusercontent.com/hydraponique/countrydb/main/output/geolite2-geo-whois-asn-country-ipv4/ru.lst",
   "dbip_ru": "https://raw.githubusercontent.com/hydraponique/countrydb/main/output/dbip-country-ipv4/ru.lst",
   "ipinfo_ru": "https://raw.githubusercontent.com/Davoyan/ipinfo/main/geo/geoip/ru.lst",
