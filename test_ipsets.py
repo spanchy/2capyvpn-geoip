@@ -124,10 +124,25 @@ class TestSets(unittest.TestCase):
             validate_categories(bad, direct_raw=country4 + country6 + [manual])
 
     def test_legacy_cloudflare(self):
-        legacy = [N(s) for s in "173.245.48.0/20 103.21.244.0/22 103.22.200.0/22 103.31.4.0/22 141.101.64.0/18 108.162.192.0/18 190.93.240.0/20 188.114.96.0/20 197.234.240.0/22 198.41.128.0/17 162.158.0.0/15 104.16.0.0/13 104.24.0.0/14 172.64.0.0/13 131.0.72.0/22".split()]
-        actual = read_nets(Path(__file__).with_name("changes") / "custom.txt")
-        self.assertFalse(op_difference(legacy, actual))
-        self.assertFalse(op_intersection([N("104.28.0.0/14")], actual))
+        # Do not freeze the contents of the user's editable custom.txt.
+        source, local = self.sample_inputs()
+        official = [N("104.16.0.0/13"), N("104.24.0.0/14")]
+        broad = N("104.16.0.0/12")
+        manual = [N(s) for s in "104.28.0.0/16 104.29.128.0/18 104.29.192.0/20 104.29.224.0/19 104.30.0.0/19".split()]
+        source["cloudflare4"] = official
+        source["discord4"] = [broad]
+        source["cloudflare_asn"] += manual
+        for legacy in ([], [broad]):
+            with self.subTest(legacy=legacy):
+                local["custom"] = official + legacy + manual + [N("2001:db8:abcd::/48"), N("10.0.0.1/32")]
+                out = assemble(source, local)
+                for key in ("custom", "ban-ru"):
+                    self.assertFalse(op_difference(manual, out[key]), key)
+                    self.assertFalse(op_difference([N("2001:db8:abcd::/48")], out[key]), key)
+                    self.assertEqual(op_intersection([N("104.28.0.0/14")], out[key]), normalize(manual), key)
+                    self.assertFalse(op_intersection(local["private"], out[key]), key)
+                self.assertFalse(op_intersection([N("104.28.0.0/14")], out["discord"]))
+                self.assertFalse(op_difference(official, out["discord"]))
 
     def test_cloudflare_legacy_scope(self):
         official = [N("104.16.0.0/13"), N("104.24.0.0/14"), N("173.245.48.0/20")]

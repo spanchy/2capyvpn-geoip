@@ -116,7 +116,15 @@ def assemble(source, local, *, audit=None):
     official_cloudflare = op_difference(union(source["cloudflare4"], source["cloudflare6"]), private)
     cloudflare = op_difference(union(official_cloudflare, source["cloudflare_asn"]), private)
     excess = op_difference(CLOUDFLARE_LEGACY_SCOPE, official_cloudflare)
-    manual_custom = op_difference(local["custom"], excess)
+    # Manual entries are explicit routing overrides. Correct the old /12
+    # only when that exact CIDR is present, BEFORE normalization can hide
+    # separately listed, intentional subnets inside it.
+    legacy = set(CLOUDFLARE_LEGACY_SCOPE)
+    manual_custom = union(
+        [net for net in local["custom"] if net not in legacy],
+        op_intersection([net for net in local["custom"] if net in legacy],
+                        official_cloudflare),
+    )
     # Community Discord coverage includes shared GCP / Cloudflare ranges.
     raw_services = {
         "discord": op_difference(union(source["discord4"], source["discord6"]), excess),

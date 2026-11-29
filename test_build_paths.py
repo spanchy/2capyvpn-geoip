@@ -12,7 +12,7 @@ from unittest.mock import patch
 from prepare import ROOT, SOURCES, EXPECTED_CATEGORIES, source_path
 from compile_geoip import preflight, compile_geoip
 from verify_dat import verify
-from ipset_ops import read_nets, normalize
+from ipset_ops import read_nets, normalize, op_difference, op_intersection
 from ipaddress import ip_network
 
 
@@ -99,6 +99,22 @@ class TestBuildPaths(unittest.TestCase):
                 (text / f'{key}.txt').write_text('\n'.join(map(str, actual[key])) + '\n')
             with self.assertRaisesRegex(ValueError, 'Discord exceeds official Cloudflare'):
                 verify(dat, text)
+
+    def test_manual_cloudflare_subnets_survive_prepare_and_verify(self):
+        custom = self.root / 'changes/custom.txt'
+        manual = [ip_network(s) for s in ('104.28.0.0/16', '104.29.128.0/18',
+                  '104.29.192.0/20', '104.29.224.0/19', '104.30.0.0/19')]
+        with custom.open('a') as f:
+            f.write('104.16.0.0/12\n' + '\n'.join(map(str, manual)) + '\n')
+        self.run_prepare()
+        _, dat, text = preflight(self.root)
+        actual = {p.stem: normalize(read_nets(p)) for p in text.glob('*.txt')}
+        for key in ('custom', 'ban-ru'):
+            self.assertFalse(op_difference(manual, actual[key]), key)
+            self.assertEqual(op_intersection([ip_network('104.28.0.0/14')], actual[key]), normalize(manual), key)
+        self.assertFalse(op_intersection(manual, actual['discord']))
+        with patch('verify_dat.decode', return_value=actual):
+            verify(dat, text)
 
     def test_every_missing_or_empty_input(self):
         for name in sorted(EXPECTED_CATEGORIES):
