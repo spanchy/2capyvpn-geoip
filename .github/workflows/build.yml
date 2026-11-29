@@ -88,7 +88,8 @@ jobs:
           (cd dist && sha256sum -c geoip.dat.sha256)
           python3 verify_dat.py dist/geoip.dat dist/text
           tag="$(date -u +%Y%m%d%H%M)-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          gh release create "$tag" --target "$GITHUB_SHA" --title "$tag" --latest \
+          title="$(date -u +%Y.%m.%d-%H%M)"
+          gh release create "$tag" --target "$GITHUB_SHA" --title "$title" --latest \
             dist/geoip.dat dist/geoip.dat.sha256 dist/text.tar.gz dist/manifest.json dist/compiler-version.txt
       - name: Update existing release branch without force push
         run: |
