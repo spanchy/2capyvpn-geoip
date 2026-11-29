@@ -63,7 +63,7 @@ EXPECTED_CATEGORIES = frozenset((*SERVICE_CATEGORIES, "ban-ru", "cdn", "custom",
 def union(*groups):
     return normalize([n for group in groups for n in group])
 
-def validate_categories(categories):
+def validate_categories(categories, direct_raw=None):
     if set(categories) != EXPECTED_CATEGORIES:
         raise ValueError(f"Unexpected categories: {set(categories) ^ EXPECTED_CATEGORIES}")
     for key, nets in categories.items():
@@ -86,13 +86,20 @@ def validate_categories(categories):
             raise ValueError(f"Missing {key} in custom")
     if op_difference(custom, ban):
         raise ValueError("Missing custom in ban-ru")
+    if direct_raw is not None and op_intersection(categories["cdn"], direct_raw):
+        raise ValueError("CDN overlaps RU/BY/KZ or manual direct networks")
     if op_intersection(proxy, private):
         raise ValueError("Proxy overlaps private")
     for key in ("direct", "whitelist"):
         if op_intersection(categories[key], union(proxy, private)):
             raise ValueError(f"Proxy/private overlap: {key}")
 
-def assemble(source, local):
+def coverage_stats(nets):
+    return {"cidr": len(nets),
+            "ipv4_addresses": sum(n.num_addresses for n in nets if n.version == 4),
+            "ipv6_cidr": sum(n.version == 6 for n in nets)}
+
+def assemble(source, local, *, audit=None):
     private = union(local["private"])
     # Cloudflare is opt-in. The official feed validates the known overbroad
     # legacy /12 without injecting unrelated official ranges into aggregates.
@@ -113,14 +120,31 @@ def assemble(source, local):
     # Preserve legitimate manual/service overlaps, without injecting Cloudflare.
     custom = op_difference(union(manual_custom, *services.values()), private)
     ban = op_difference(union(source["antifilter"], source["blocked"], custom), private)
-    cdn = op_difference(source["cdn"], private)
+    # Use the unfiltered country and manual direct sets, not final direct:
+    # final direct excludes blocked IPs, but CDN must exclude all local coverage.
+    country = {cc: union(*(source[f"{db}_{cc}"] for db in ("geolite", "dbip", "ipinfo")))
+               for cc in ("ru", "by", "kz")}
+    direct_raw = union(local["direct"], *country.values())
+    cdn_public = op_difference(source["cdn"], private)
+    cdn = op_difference(cdn_public, direct_raw)
     proxy = union(ban, cdn)
-    direct_raw = union(local["direct"], *(source[f"{db}_{cc}"] for db in ("geolite", "dbip", "ipinfo") for cc in ("ru", "by", "kz")))
     direct = op_difference(direct_raw, union(proxy, private, local["list-del"]))
+    if audit is not None:
+        removed = op_intersection(cdn_public, direct_raw)
+        audit["cdn_filter"] = {
+            "before_local_filter": coverage_stats(cdn_public),
+            "removed_local_total": coverage_stats(removed),
+            "removed_by_country": {cc: coverage_stats(op_intersection(cdn_public, nets))
+                                   for cc, nets in country.items()},
+            "removed_manual_direct": coverage_stats(op_intersection(cdn_public, local["direct"])),
+            "restored_to_direct": coverage_stats(op_intersection(removed, direct)),
+            "still_in_ban_ru": coverage_stats(op_intersection(removed, ban)),
+            "after_local_filter": coverage_stats(cdn),
+        }
     whitelist = op_difference(source["whitelist"], union(proxy, private))
     categories = {"ban-ru": ban, "cdn": cdn, "custom": custom, "direct": direct,
                   "private": private, "whitelist": whitelist, "cloudflare": cloudflare, **services}
-    validate_categories(categories)
+    validate_categories(categories, direct_raw=direct_raw)
     return categories
 
 def main():
@@ -139,7 +163,9 @@ def main():
     paths = {k: source_path(k, inputs) for k in SOURCES}
     local = {k: ROOT / "changes" / (k + ".txt") for k in ("custom", "threema", "private", "roblox", "direct", "list-del")}
     source = {k: read_source(k, v) for k,v in paths.items()}
-    categories = assemble(source, {k: read_nets(v) for k,v in local.items()})
+    audit = {}
+    categories = assemble(source, {k: read_nets(v) for k,v in local.items()}, audit=audit)
+    print("CDN filter:", json.dumps(audit["cdn_filter"], sort_keys=True))
     for path in output.glob("*.txt"):
         if path.stem not in EXPECTED_CATEGORIES:
             path.unlink()
@@ -148,7 +174,8 @@ def main():
         print(k, len(nets))
     manifest = {"sources": {k: {"url": SOURCES[k], "sha256": sha(v)} for k,v in paths.items()},
                 "local": {k: sha(v) for k,v in local.items()},
-                "categories": {k: {"cidr": len(v), "ipv4_addresses": sum(n.num_addresses for n in v if n.version == 4), "ipv6_cidr": sum(n.version == 6 for n in v), "sha256": sha(output / (k + ".txt"))} for k,v in categories.items()}}
+                "categories": {k: {**coverage_stats(v), "sha256": sha(output / (k + ".txt"))} for k,v in categories.items()},
+                **audit}
     (ROOT / "build/manifest.json").write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
 
 if __name__ == "__main__":

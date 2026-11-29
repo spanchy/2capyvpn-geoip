@@ -29,11 +29,15 @@ class TestSets(unittest.TestCase):
                 self.assertEqual(expand(normalize(groups[0])), a)
                 self.assertEqual(expand(op_difference(*groups)), a-b)
                 self.assertEqual(expand(op_intersection(*groups)), a&b)
-    def test_assembly(self):
+    def sample_inputs(self):
         source = {f"{db}_{cc}": [N("192.0.2.0/24")] for db in ("geolite","dbip","ipinfo") for cc in ("ru","by","kz")}
-        source.update({"antifilter":[N("192.0.2.1/32")], "blocked":[N("192.0.2.2/32")], "cdn":[N("192.0.2.3/32")], "whitelist":[N("192.0.2.0/24")], "discord4":[N("192.0.2.4/32")], "discord6":[N("2001:db8::1/128")], "telegram":[N("192.0.2.5/32")], "cloudflare4":[N("192.0.2.6/32"),N("192.0.2.8/32"),N("192.0.2.1/32")], "cloudflare6":[N("2001:db8::2/128"),N("2001:db8::1/128")], "meta":[N("192.0.2.11/32"),N("2001:db8::3/128")], "roblox4":[N("192.0.2.12/32")]})
+        source.update({"antifilter":[N("192.0.2.1/32")], "blocked":[N("192.0.2.2/32")], "cdn":[N("192.0.2.3/32"), N("198.51.100.0/24")], "whitelist":[N("192.0.2.0/24")], "discord4":[N("192.0.2.4/32")], "discord6":[N("2001:db8::1/128")], "telegram":[N("192.0.2.5/32")], "cloudflare4":[N("192.0.2.6/32"),N("192.0.2.8/32"),N("192.0.2.1/32")], "cloudflare6":[N("2001:db8::2/128"),N("2001:db8::1/128")], "meta":[N("192.0.2.11/32"),N("2001:db8::3/128")], "roblox4":[N("192.0.2.12/32")]})
         local = {"direct":[N("192.0.2.0/24")], "list-del":[N("192.0.2.7/32")], "custom":[N("192.0.2.8/32")], "threema":[N("192.0.2.9/32")], "roblox":[N("192.0.2.10/32")], "private":[N("10.0.0.0/8")]}
         source["openai_voice"] = [N("192.0.2.13/32")]
+        return source, local
+
+    def test_assembly(self):
+        source, local = self.sample_inputs()
         out = assemble(source,local)
         self.assertEqual(set(out), EXPECTED_CATEGORIES)
         self.assertEqual(len(out), 13)
@@ -72,6 +76,52 @@ class TestSets(unittest.TestCase):
         source["meta"].append(N("10.0.0.1/32"))
         self.assertFalse(op_intersection(assemble(source,local)["meta"],local["private"]))
 
+    def test_cdn_country_filter(self):
+        source, local = self.sample_inputs()
+        # Each of the nine databases contributes a distinct IPv4 network;
+        # IPinfo also contributes IPv6. One manual network is outside them.
+        country4 = []
+        for i, (db, cc) in enumerate((db, cc) for db in ("geolite", "dbip", "ipinfo") for cc in ("ru", "by", "kz")):
+            net = N(f"198.51.100.{16*i}/28")
+            source[f"{db}_{cc}"] = [net]
+            country4.append(net)
+        country6 = [N("2001:db8:100::/48"), N("2001:db8:101::/48"), N("2001:db8:102::/48")]
+        for cc, net in zip(("ru", "by", "kz"), country6):
+            source[f"ipinfo_{cc}"].append(net)
+        manual = N("198.51.100.144/28")
+        local["direct"].append(manual)
+        source["cdn"] = [N("198.51.100.0/24"), N("2001:db8:100::/46"), N("192.0.2.0/24"), N("10.0.0.0/8")]
+        blocked = N("198.51.100.1/32")
+        custom = N("198.51.100.17/32")
+        excluded = N("198.51.100.33/32")
+        source["blocked"].append(blocked)
+        local["custom"].append(custom)
+        local["list-del"].append(excluded)
+        audit = {}
+        out = assemble(source, local, audit=audit)
+        expected_cdn = [N("198.51.100.160/27"), N("198.51.100.192/26"), N("2001:db8:103::/48")]
+        self.assertEqual(out["cdn"], normalize(expected_cdn))
+        for net in country4 + country6 + [manual]:
+            self.assertFalse(op_intersection([net], out["cdn"]))
+        self.assertFalse(op_intersection([excluded], out["direct"]))
+        self.assertFalse(op_intersection([blocked, custom], out["direct"]))
+        self.assertFalse(op_difference([blocked, custom], out["ban-ru"]))
+        self.assertFalse(op_difference([custom], out["custom"]))
+        self.assertFalse(op_difference(op_difference(country4 + country6 + [manual], [blocked, custom, excluded]), out["direct"]))
+        self.assertFalse(op_intersection(out["cdn"], out["private"]))
+        stats = audit["cdn_filter"]
+        self.assertEqual(stats["removed_local_total"]["ipv4_addresses"], 416)
+        self.assertEqual(stats["after_local_filter"]["ipv4_addresses"], 96)
+        self.assertEqual(stats["before_local_filter"]["ipv4_addresses"], 512)
+        self.assertEqual(stats["removed_by_country"]["ru"]["ipv4_addresses"], 48)
+        self.assertEqual(stats["removed_manual_direct"]["ipv4_addresses"], 272)
+        self.assertEqual(stats["still_in_ban_ru"]["ipv4_addresses"], 12)
+        self.assertEqual(stats["restored_to_direct"]["ipv4_addresses"], 402)
+        # Overlap must fail even when the conflicting address is not in final direct.
+        bad = dict(out, cdn=normalize(out["cdn"] + [blocked]))
+        with self.assertRaisesRegex(ValueError, "CDN overlaps RU/BY/KZ"):
+            validate_categories(bad, direct_raw=country4 + country6 + [manual])
+
     def test_legacy_cloudflare(self):
         legacy = [N(s) for s in "173.245.48.0/20 103.21.244.0/22 103.22.200.0/22 103.31.4.0/22 141.101.64.0/18 108.162.192.0/18 190.93.240.0/20 188.114.96.0/20 197.234.240.0/22 198.41.128.0/17 162.158.0.0/15 104.16.0.0/13 104.24.0.0/14 172.64.0.0/13 131.0.72.0/22".split()]
         actual = read_nets(Path(__file__).with_name("changes") / "custom.txt")
@@ -83,7 +133,7 @@ class TestSets(unittest.TestCase):
         broad = N("104.16.0.0/12")
         excess = N("104.28.0.0/14")
         source = {f"{db}_{cc}": [N("192.0.2.0/24")] for db in ("geolite", "dbip", "ipinfo") for cc in ("ru", "by", "kz")}
-        source.update({"antifilter": [N("192.0.2.1/32")], "blocked": [N("192.0.2.2/32")], "cdn": [N("192.0.2.3/32")], "whitelist": [N("192.0.2.0/24")], "discord4": [broad, N("66.22.192.0/18")], "discord6": [N("2606:4700::/32")], "telegram": [N("192.0.2.5/32")], "cloudflare4": official, "cloudflare6": [N("2606:4700::/32"), N("2400:cb00::/32")], "meta": [N("192.0.2.11/32"), N("2001:db8::3/128")], "roblox4": [N("192.0.2.12/32")]})
+        source.update({"antifilter": [N("192.0.2.1/32")], "blocked": [N("192.0.2.2/32")], "cdn": [N("192.0.2.3/32"), N("198.51.100.0/24")], "whitelist": [N("192.0.2.0/24")], "discord4": [broad, N("66.22.192.0/18")], "discord6": [N("2606:4700::/32")], "telegram": [N("192.0.2.5/32")], "cloudflare4": official, "cloudflare6": [N("2606:4700::/32"), N("2400:cb00::/32")], "meta": [N("192.0.2.11/32"), N("2001:db8::3/128")], "roblox4": [N("192.0.2.12/32")]})
         local = {"direct": [N("192.0.2.0/24")], "list-del": [N("192.0.2.7/32")], "custom": [broad, N("198.154.182.0/24")], "threema": [N("192.0.2.9/32")], "roblox": [N("192.0.2.10/32")], "private": [N("10.0.0.0/8")]}
         source["openai_voice"] = [N("192.0.2.13/32")]
         out = assemble(source, local)

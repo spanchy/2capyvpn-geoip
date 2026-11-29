@@ -26,7 +26,7 @@ class TestBuildPaths(unittest.TestCase):
         inputs = self.root / 'build/sources'
         inputs.mkdir(parents=True)
         fixtures = {name: '192.0.2.0/24' for name in SOURCES}
-        fixtures.update(antifilter='192.0.2.1/32', blocked='192.0.2.2/32', cdn='192.0.2.3/32', discord4='192.0.2.4/32', discord6='2001:db8::1/128', telegram='192.0.2.5/32', cloudflare4='192.0.2.6/32', cloudflare6='2001:db8::2/128', meta='192.0.2.11/32\n2001:db8::3/128', roblox4='192.0.2.12/32')
+        fixtures.update(antifilter='192.0.2.1/32', blocked='192.0.2.2/32', cdn='192.0.2.3/32\n198.51.100.0/24', discord4='192.0.2.4/32', discord6='2001:db8::1/128', telegram='192.0.2.5/32', cloudflare4='192.0.2.6/32', cloudflare6='2001:db8::2/128', meta='192.0.2.11/32\n2001:db8::3/128', roblox4='192.0.2.12/32')
         for name, value in fixtures.items():
             path = source_path(name, inputs)
             if name == 'openai_voice':
@@ -43,6 +43,10 @@ class TestBuildPaths(unittest.TestCase):
     def test_all_paths(self):
         runtime, dat, text = preflight(self.root)
         cfg = json.loads(runtime.read_text())
+        manifest = json.loads((self.root / 'build/manifest.json').read_text())
+        self.assertEqual(manifest['cdn_filter']['removed_local_total']['ipv4_addresses'], 1)
+        self.assertEqual(manifest['cdn_filter']['restored_to_direct']['ipv4_addresses'], 1)
+        self.assertEqual(manifest['cdn_filter']['after_local_filter']['ipv4_addresses'], 256)
         self.assertEqual({p.stem for p in text.glob('*.txt')}, EXPECTED_CATEGORIES)
         for entry in cfg['input']:
             args = entry['args']
