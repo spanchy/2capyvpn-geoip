@@ -1,16 +1,16 @@
 {
   "categories": {
     "ban-ru": {
-      "cidr": 51909,
-      "ipv4_addresses": 529164409,
-      "ipv6_cidr": 5810,
-      "sha256": "04821d5d438f05cbb7988822a9ca1b889edd1f31a6399a20d2a643723488a6b3"
+      "cidr": 51816,
+      "ipv4_addresses": 529316593,
+      "ipv6_cidr": 5800,
+      "sha256": "617e2d4b48db1eb7f24defdf3ef24540d339d3a2e29f7bd5e02a83853f217d57"
     },
     "cdn": {
-      "cidr": 14612,
-      "ipv4_addresses": 199204036,
-      "ipv6_cidr": 780,
-      "sha256": "5b27cf36a5d2ca0908abb0db25a0067a95ee2f26469e0fedb4b93969549e5aad"
+      "cidr": 14606,
+      "ipv4_addresses": 199203156,
+      "ipv6_cidr": 779,
+      "sha256": "1f96979c16d07d2f0ce0cc4f6d6bdef9ef281eac688e5fdbf5655824f572466a"
     },
     "cloudflare": {
       "cidr": 899,
@@ -25,10 +25,10 @@
       "sha256": "1c27509b33d206dd9d50df06b8eb3e1487fb13501434760169cd8a28d7243e42"
     },
     "direct": {
-      "cidr": 34304,
-      "ipv4_addresses": 51983356,
+      "cidr": 34166,
+      "ipv4_addresses": 51962370,
       "ipv6_cidr": 13422,
-      "sha256": "cd199ffd30abc9c9bb2955fb9e81fea5046734f606d4f5cd3d26ee73993924f1"
+      "sha256": "5bf1cbb318fa985047cf0ef373c817e2a8b2e1578562a0e4dc6723f7c39be6ac"
     },
     "discord": {
       "cidr": 10,
@@ -73,22 +73,22 @@
       "sha256": "aa5bbab3a1215e304779b3936d7902fcc3307fb97238b2723d0e9ce9375e5cbf"
     },
     "whitelist": {
-      "cidr": 31972,
-      "ipv4_addresses": 34166832,
+      "cidr": 31806,
+      "ipv4_addresses": 34159177,
       "ipv6_cidr": 0,
-      "sha256": "b9ad9f998f4b03028421785ed0e7b753ad7333a30da0e9fd47ec34b6fad22d3a"
+      "sha256": "be832c95ea3fe9dc226c438c404eae92db9b9d41a005b2718b73fc06eadf8d77"
     }
   },
   "cdn_filter": {
     "after_local_filter": {
-      "cidr": 14612,
-      "ipv4_addresses": 199204036,
-      "ipv6_cidr": 780
+      "cidr": 14606,
+      "ipv4_addresses": 199203156,
+      "ipv6_cidr": 779
     },
     "before_local_filter": {
-      "cidr": 12007,
-      "ipv4_addresses": 199249947,
-      "ipv6_cidr": 539
+      "cidr": 12000,
+      "ipv4_addresses": 199248555,
+      "ipv6_cidr": 538
     },
     "removed_by_country": {
       "by": {
@@ -102,14 +102,14 @@
         "ipv6_cidr": 17
       },
       "ru": {
-        "cidr": 450,
-        "ipv4_addresses": 27628,
+        "cidr": 449,
+        "ipv4_addresses": 27116,
         "ipv6_cidr": 17
       }
     },
     "removed_local_total": {
-      "cidr": 769,
-      "ipv4_addresses": 45911,
+      "cidr": 768,
+      "ipv4_addresses": 45399,
       "ipv6_cidr": 41
     },
     "removed_manual_direct": {
@@ -123,8 +123,8 @@
       "ipv6_cidr": 18
     },
     "still_in_ban_ru": {
-      "cidr": 717,
-      "ipv4_addresses": 42802,
+      "cidr": 716,
+      "ipv4_addresses": 42290,
       "ipv6_cidr": 23
     }
   },
@@ -184,15 +184,15 @@
   },
   "sources": {
     "antifilter": {
-      "sha256": "432501f526af4c35e95e18b55275dc514c099b5ce5ad50e97a95ab4bbb45daf4",
+      "sha256": "1b4e33a50e66ac4a17e55eb8394f40e36669d8352a7ee0da6085e0d20e3fe283",
       "url": "https://antifilter.download/list/allyouneed.lst"
     },
     "blocked": {
-      "sha256": "188a18a00114cf8404af6f09f13997aff61811f3cf3e8c7359e40f7c4610d831",
+      "sha256": "8a96c1670ce26d0eed6cb61426cb414516577cd2bfdc5c090c23a7c7c4ba5b61",
       "url": "https://raw.githubusercontent.com/eduard256/russia-blocked-ips/main/ip.txt"
     },
     "cdn": {
-      "sha256": "0d158a7487fa9d7b0ebc814ce80cf0c828cb76d579f89f52c09656947db28ead",
+      "sha256": "e542bce8c355b4464eaad8e237524bd7266d0d2c819e8aae0ec92bf322c3ce7c",
       "url": "https://raw.githubusercontent.com/Noktomezo/RussiaFancyLists/main/lists/blacklist/ipsets/cdn.lst"
     },
     "cloudflare4": {
@@ -244,11 +244,11 @@
       "url": "https://raw.githubusercontent.com/Davoyan/ipinfo/main/geo/geoip/by.lst"
     },
     "ipinfo_kz": {
-      "sha256": "c26041a7c660f0ad2e7b34f800fd5a6a718876f6983ed954f5b8f007868cab6b",
+      "sha256": "b17be775872448765af8d93a4ccee8877390251b6d0744ae6bb89db29b233a94",
       "url": "https://raw.githubusercontent.com/Davoyan/ipinfo/main/geo/geoip/kz.lst"
     },
     "ipinfo_ru": {
-      "sha256": "400d100ad3e4d950ec50906e15fd398483f2c9602fe14fbf59e3b443ad7682df",
+      "sha256": "4342618f2ff1c51df1e2511ac764749f7c638a20baa79480f1a810c6017a554a",
       "url": "https://raw.githubusercontent.com/Davoyan/ipinfo/main/geo/geoip/ru.lst"
     },
     "meta": {
