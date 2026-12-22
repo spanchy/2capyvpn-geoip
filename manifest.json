@@ -1,16 +1,16 @@
 {
   "categories": {
     "ban-ru": {
-      "cidr": 52097,
-      "ipv4_addresses": 529666503,
-      "ipv6_cidr": 5744,
-      "sha256": "ae6c7df2d41f73abfa571831cd76a4538dbf4e5a25fd914c78755ad861ec082a"
+      "cidr": 52080,
+      "ipv4_addresses": 529650121,
+      "ipv6_cidr": 5750,
+      "sha256": "f961240b0bdefa14cd7a7943ef96066389a0fcab0ffdff5d5e161276cf987bf4"
     },
     "cdn": {
-      "cidr": 14823,
-      "ipv4_addresses": 199516382,
-      "ipv6_cidr": 758,
-      "sha256": "81d2f815e165830007ac78bfd4e1ab5470b0331d3255f0fd8c00ac50700a8ab2"
+      "cidr": 14761,
+      "ipv4_addresses": 199492574,
+      "ipv6_cidr": 759,
+      "sha256": "fb633da03893472e23047f264f5639c886dfbd0d97086cf7dbf6b545bd8000a5"
     },
     "cloudflare": {
       "cidr": 910,
@@ -25,10 +25,10 @@
       "sha256": "b821e80d599acd869e9cc256c57176c242456b11f6e049f9283e7b9bad234256"
     },
     "direct": {
-      "cidr": 34382,
-      "ipv4_addresses": 51963215,
+      "cidr": 34373,
+      "ipv4_addresses": 51962704,
       "ipv6_cidr": 13555,
-      "sha256": "2b800a02ade38b599244146f80513c478eff3559e8c41a376e7953e8ff0ca3ba"
+      "sha256": "6d55830d4f9685b4ab268df8385fea8d16035782582454feec1a21fef91c799b"
     },
     "discord": {
       "cidr": 10,
@@ -73,22 +73,22 @@
       "sha256": "aa5bbab3a1215e304779b3936d7902fcc3307fb97238b2723d0e9ce9375e5cbf"
     },
     "whitelist": {
-      "cidr": 31737,
-      "ipv4_addresses": 34159678,
+      "cidr": 31738,
+      "ipv4_addresses": 34159934,
       "ipv6_cidr": 0,
-      "sha256": "10f195e7062b017d60b017124abad1111ff537b9849b1a713387ef7af91c6aa7"
+      "sha256": "83db70ee888bbabbee9f0dfccead2c8fd23b2fc5a6fe40e2dd26eb506ce02ad8"
     }
   },
   "cdn_filter": {
     "after_local_filter": {
-      "cidr": 14823,
-      "ipv4_addresses": 199516382,
-      "ipv6_cidr": 758
+      "cidr": 14761,
+      "ipv4_addresses": 199492574,
+      "ipv6_cidr": 759
     },
     "before_local_filter": {
-      "cidr": 12221,
-      "ipv4_addresses": 199562571,
-      "ipv6_cidr": 543
+      "cidr": 12160,
+      "ipv4_addresses": 199539019,
+      "ipv6_cidr": 544
     },
     "removed_by_country": {
       "by": {
@@ -102,14 +102,14 @@
         "ipv6_cidr": 17
       },
       "ru": {
-        "cidr": 447,
-        "ipv4_addresses": 27648,
+        "cidr": 448,
+        "ipv4_addresses": 27904,
         "ipv6_cidr": 15
       }
     },
     "removed_local_total": {
-      "cidr": 769,
-      "ipv4_addresses": 46189,
+      "cidr": 770,
+      "ipv4_addresses": 46445,
       "ipv6_cidr": 39
     },
     "removed_manual_direct": {
@@ -123,8 +123,8 @@
       "ipv6_cidr": 18
     },
     "still_in_ban_ru": {
-      "cidr": 717,
-      "ipv4_addresses": 43080,
+      "cidr": 718,
+      "ipv4_addresses": 43336,
       "ipv6_cidr": 21
     }
   },
@@ -188,11 +188,11 @@
       "url": "https://antifilter.download/list/allyouneed.lst"
     },
     "blocked": {
-      "sha256": "c5e2350a88c6e577176f03ec3a42ba4ddd02426742d524070facf7026545b26b",
+      "sha256": "8d8c68c37f6069220714fcc35f23e106552efd9f703f2d783d09ec4745dfa33b",
       "url": "https://raw.githubusercontent.com/eduard256/russia-blocked-ips/main/ip.txt"
     },
     "cdn": {
-      "sha256": "77729ef61d7e520c914330947f92774a9a577c37aae2b9309ee26df101096348",
+      "sha256": "9f70950c47604721fbed84b4fa1b1d8f99260f6fd078e744605df8059e675729",
       "url": "https://raw.githubusercontent.com/Noktomezo/RussiaFancyLists/main/lists/blacklist/ipsets/cdn.lst"
     },
     "cloudflare4": {
