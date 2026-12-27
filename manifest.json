@@ -1,16 +1,16 @@
 {
   "categories": {
     "ban-ru": {
-      "cidr": 59518,
-      "ipv4_addresses": 527911620,
-      "ipv6_cidr": 5764,
-      "sha256": "b603dd5e765350975ddaefbf5072207f07d8fdcc133d42f78ba27b6a14a5aa1d"
+      "cidr": 59374,
+      "ipv4_addresses": 527968825,
+      "ipv6_cidr": 5765,
+      "sha256": "c33b253d875898b3a501081aeb4bb5c87e65f3a1a475fc6cf28567d2be2c6dd3"
     },
     "cdn": {
-      "cidr": 14757,
-      "ipv4_addresses": 199488980,
+      "cidr": 14758,
+      "ipv4_addresses": 199489236,
       "ipv6_cidr": 753,
-      "sha256": "2446525dfdf435804271cd0bf796411216a650110c4180c18853c140ec882a9f"
+      "sha256": "ab79166da2c32d14e6e72ba6a1f7485a71cc7915045941290ff23c96db77da49"
     },
     "cloudflare": {
       "cidr": 914,
@@ -25,10 +25,10 @@
       "sha256": "515d9c41f70cdd31ecdd754563389045e94088bc247bdda3a1214c1c7bdc419e"
     },
     "direct": {
-      "cidr": 36871,
-      "ipv4_addresses": 52073000,
+      "cidr": 36756,
+      "ipv4_addresses": 52056787,
       "ipv6_cidr": 12790,
-      "sha256": "7bbce5b596e1b631da1aaae9590e6851427de6a785e173bc2fcb4c31468cc33a"
+      "sha256": "c5434f75bcaf117fd870646be21cdc44fc76944694937bb53a0bda4189644b92"
     },
     "discord": {
       "cidr": 10,
@@ -73,21 +73,21 @@
       "sha256": "aa5bbab3a1215e304779b3936d7902fcc3307fb97238b2723d0e9ce9375e5cbf"
     },
     "whitelist": {
-      "cidr": 37010,
-      "ipv4_addresses": 34265317,
+      "cidr": 36773,
+      "ipv4_addresses": 34261803,
       "ipv6_cidr": 0,
-      "sha256": "691a0399bd213c83813f68f83ec0db0e05610f3473da2ad72c7b3fd751218c30"
+      "sha256": "54661e8e04e96b839af6fa578f71dad81e97c3adf9c150469209dad4733a4eed"
     }
   },
   "cdn_filter": {
     "after_local_filter": {
-      "cidr": 14757,
-      "ipv4_addresses": 199488980,
+      "cidr": 14758,
+      "ipv4_addresses": 199489236,
       "ipv6_cidr": 753
     },
     "before_local_filter": {
-      "cidr": 12139,
-      "ipv4_addresses": 199534403,
+      "cidr": 12140,
+      "ipv4_addresses": 199534659,
       "ipv6_cidr": 538
     },
     "removed_by_country": {
@@ -118,13 +118,13 @@
       "ipv6_cidr": 0
     },
     "restored_to_direct": {
-      "cidr": 52,
-      "ipv4_addresses": 3109,
+      "cidr": 53,
+      "ipv4_addresses": 3125,
       "ipv6_cidr": 18
     },
     "still_in_ban_ru": {
-      "cidr": 716,
-      "ipv4_addresses": 42314,
+      "cidr": 715,
+      "ipv4_addresses": 42298,
       "ipv6_cidr": 21
     }
   },
@@ -184,15 +184,15 @@
   },
   "sources": {
     "antifilter": {
-      "sha256": "37c9c9579e66ba900eb0ec3449cf2aa4861ab2be8fda0d09cd54d42f70fea222",
+      "sha256": "db5d9f334207c94b21b28b8dd263419c6519e04f2b9339d0b0fec8b1831c4026",
       "url": "https://antifilter.download/list/allyouneed.lst"
     },
     "blocked": {
-      "sha256": "dfed879135263cfb8f0ae1c1b09dafd108d5ccaa04b719d07d485ae1e4cd9cc1",
+      "sha256": "5cef4539a2052e198c27fbf4ac37ff326f6e8706d7e0c344b6fbe791592dceac",
       "url": "https://raw.githubusercontent.com/eduard256/russia-blocked-ips/main/ip.txt"
     },
     "cdn": {
-      "sha256": "e6bf90bd2d8ef13b1cb76455a131fd57797ae94657b4bcbf3a331a1c708ff515",
+      "sha256": "0a36fa5357160c2eb5bb517340d7c598f6baacaf521c2d73b4c6d57b146b2a24",
       "url": "https://raw.githubusercontent.com/Noktomezo/RussiaFancyLists/main/lists/blacklist/ipsets/cdn.lst"
     },
     "cloudflare4": {
@@ -244,11 +244,11 @@
       "url": "https://raw.githubusercontent.com/Davoyan/ipinfo/main/geo/geoip/by.lst"
     },
     "ipinfo_kz": {
-      "sha256": "b8e2830faca9762a94de0ee2459fd214640c0f94e2ce1c5b88e50565b7f9204a",
+      "sha256": "460c4458f5e2d5196a9a5b59b56329417c13d4d7d8289fb2eb211b7e5cb072bd",
       "url": "https://raw.githubusercontent.com/Davoyan/ipinfo/main/geo/geoip/kz.lst"
     },
     "ipinfo_ru": {
-      "sha256": "20d1b760dad75087783b416488cf60055b8c49e2bb7c7ac1d53bd0934bad8944",
+      "sha256": "232360d9c333327470409346be2235c612149abfb39b48c22aee8024a6e1e4dc",
       "url": "https://raw.githubusercontent.com/Davoyan/ipinfo/main/geo/geoip/ru.lst"
     },
     "meta": {
