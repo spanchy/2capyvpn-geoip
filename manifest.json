@@ -1,16 +1,16 @@
 {
   "categories": {
     "ban-ru": {
-      "cidr": 59583,
-      "ipv4_addresses": 527991175,
-      "ipv6_cidr": 5770,
-      "sha256": "86cfe174cad865bd36bc5c26b5199add7cd4cda1c953a7e20ee9bde6b8ab94ca"
+      "cidr": 52375,
+      "ipv4_addresses": 529608323,
+      "ipv6_cidr": 5790,
+      "sha256": "c7547e22f705fb036bb062ae809a1d0f395fd7723a85d082ac62a02f9d882212"
     },
     "cdn": {
-      "cidr": 14762,
-      "ipv4_addresses": 199495625,
+      "cidr": 14767,
+      "ipv4_addresses": 199498186,
       "ipv6_cidr": 740,
-      "sha256": "982718f5e63bbe9fd814abf9697d94e598092c9a38b41ee6642e109b356c0efb"
+      "sha256": "6237d9162d8448f1ca615d8bf027f2334358be2996ce9fb0e3b68e5fa99142b9"
     },
     "cloudflare": {
       "cidr": 914,
@@ -25,10 +25,10 @@
       "sha256": "515d9c41f70cdd31ecdd754563389045e94088bc247bdda3a1214c1c7bdc419e"
     },
     "direct": {
-      "cidr": 36407,
-      "ipv4_addresses": 52109195,
-      "ipv6_cidr": 12188,
-      "sha256": "ea63fef2317f683d3af0a4f7d5df3e759abc24fa3f55b7ff46fde477dce914bb"
+      "cidr": 33379,
+      "ipv4_addresses": 52054013,
+      "ipv6_cidr": 12191,
+      "sha256": "ffd7565b9928e9bba9a69d4020c0fa66f53953f1e63201fd57880fc805f626fc"
     },
     "discord": {
       "cidr": 10,
@@ -73,21 +73,21 @@
       "sha256": "aa5bbab3a1215e304779b3936d7902fcc3307fb97238b2723d0e9ce9375e5cbf"
     },
     "whitelist": {
-      "cidr": 36894,
-      "ipv4_addresses": 34267954,
+      "cidr": 31965,
+      "ipv4_addresses": 34169891,
       "ipv6_cidr": 0,
-      "sha256": "5d6b85ee08b0724189ff7f66dea5d23e80147a855627dcecc4b12b5a07808beb"
+      "sha256": "e1b71ab5032e99497076338d644431d489f1beb059bf3f03f9c49eee72ed21c3"
     }
   },
   "cdn_filter": {
     "after_local_filter": {
-      "cidr": 14762,
-      "ipv4_addresses": 199495625,
+      "cidr": 14767,
+      "ipv4_addresses": 199498186,
       "ipv6_cidr": 740
     },
     "before_local_filter": {
-      "cidr": 12145,
-      "ipv4_addresses": 199541059,
+      "cidr": 12150,
+      "ipv4_addresses": 199543620,
       "ipv6_cidr": 538
     },
     "removed_by_country": {
@@ -118,13 +118,13 @@
       "ipv6_cidr": 0
     },
     "restored_to_direct": {
-      "cidr": 53,
-      "ipv4_addresses": 3125,
+      "cidr": 52,
+      "ipv4_addresses": 3109,
       "ipv6_cidr": 18
     },
     "still_in_ban_ru": {
-      "cidr": 714,
-      "ipv4_addresses": 42309,
+      "cidr": 715,
+      "ipv4_addresses": 42325,
       "ipv6_cidr": 19
     }
   },
@@ -184,15 +184,15 @@
   },
   "sources": {
     "antifilter": {
-      "sha256": "57eeeaf59ca39142becbe476153e61011c793154184de6c31a61d57c4dd5cc13",
+      "sha256": "1f40de1282a7b98033864e25e91d66a07b36c6aea174a439ad3aa693483d9f72",
       "url": "https://antifilter.download/list/allyouneed.lst"
     },
     "blocked": {
-      "sha256": "b9f9f47f72c5587b185904c2e3b4ceb9b63bf7bdcbeb1aaca4807de7eaafbc67",
+      "sha256": "983f53b67f7567a0f69105ee07c0f6e344d91eb4f90222ac6a7d984c96ecd299",
       "url": "https://raw.githubusercontent.com/eduard256/russia-blocked-ips/main/ip.txt"
     },
     "cdn": {
-      "sha256": "9d93d73eac8c8a4f66fe39ea91bf784a254ffefd49b9e174cdb6a46f02d4ae21",
+      "sha256": "dcef204606b3a5e4eb86eec7b64e6219f01f5223b2d7b9c97cbf3eefa4ad73ff",
       "url": "https://raw.githubusercontent.com/Noktomezo/RussiaFancyLists/main/lists/blacklist/ipsets/cdn.lst"
     },
     "cloudflare4": {
@@ -244,11 +244,11 @@
       "url": "https://raw.githubusercontent.com/Davoyan/ipinfo/main/geo/geoip/by.lst"
     },
     "ipinfo_kz": {
-      "sha256": "f86533371e35939f4a9d8a39742aaece85e057541add126e32d03d31f694018c",
+      "sha256": "2d41940790c8f2f84df7cb67227f61fcf5079a37d1402da620ad479438939995",
       "url": "https://raw.githubusercontent.com/Davoyan/ipinfo/main/geo/geoip/kz.lst"
     },
     "ipinfo_ru": {
-      "sha256": "79dbff4c7c96d0381712fb7c4b94dd92bf55b49f492593ac1e577ebc66a5b01d",
+      "sha256": "373066c18b6216252c2d0a2c5d63359ef22ac7482bd9428a6c49c6fbbefe7240",
       "url": "https://raw.githubusercontent.com/Davoyan/ipinfo/main/geo/geoip/ru.lst"
     },
     "meta": {
